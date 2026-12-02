@@ -55,6 +55,7 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 | `build` → `game` | extra cups: cup table, track maps, names, pictures, pass check, cup select page 2, track records | runtime | gap | judgement | 1 | [Mario Kart 8 Deluxe](../../dm/games/0100152000022000/README.md) | the game's own cup and track tables, read in many functions of this build; function fingerprints of those readers would carry the rows to 4.0.0 |
 | `build` → `game` | frame limiter 30 → 60 fps and the 1/60 update step | frame rate | gap | judgement | 1 | [DARK SOULS: REMASTERED](../../dm/games/01004AB00A260000/README.md) | the game's own limiter constant and fixed step |
 | `build` → `game` | frame limiter spin: its branch back cut | frame rate | gap | judgement | 1 | [Need For Speed™ Hot Pursuit Remastered](../../dm/games/010029B0118E8000/README.md) | the engine's own spin limiter; a function-matched rule could carry it over the game's updates |
+| `build` → `game` | GPU timer query pool: no pop from an empty pool | race | gap | judgement | 1 | [Metroid Prime 4: Beyond](../../dm/games/010019A01E2F2000/README.md) | the engine's frame timer queries outrun the GPU replay during long loads; a function-matched rule could carry it over the game's updates |
 | `build` → `game` | interval controller: the lower bound and the GPU-time path | frame rate | gap | judgement | 1 | [The Legend of Zelda: Breath of the Wild](../../dm/games/01007EF00011E000/README.md) | sead::GameFrameworkNx's interval controller in this build; Tears of the Kingdom shares sead but not this code |
 | `build` → `game` | job pool wake-up | race | gap | judgement | 1 | [FINAL FANTASY TACTICS - The Ivalice Chronicles](../../dm/games/010038B015560000/README.md) | a lost wake-up in the game's own job pool, not a host or SDK difference |
 | `build` → `game` | malloc region 60 GB → 4 GB and its first arena | address space | gap | judgement | 1 | [Xenoblade Chronicles 3](../../dm/games/010074F013262000/README.md) | Monolith's own allocator; its constants span two functions (a multi-function rule). The cause, an iPhone's address space, is a platform limit |
@@ -110,6 +111,7 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 | [Mario + Rabbids® Sparks of Hope](#mario--rabbids-sparks-of-hope) | 7 | 0 | 0 | 0 | 0 | `build` → `game` ×2 |
 | [Mario Kart 8 Deluxe](#mario-kart-8-deluxe) | 318 | 230 | 0 | 0 | 0 | `build` → `game` |
 | [Metroid Dread](#metroid-dread) | 0 | 0 | 1 | 0 | 0 | `build` → unreviewed |
+| [Metroid Prime 4: Beyond](#metroid-prime-4-beyond) | 5 | 0 | 0 | 0 | 0 | `build` → `game` |
 | [Monster Hunter Rise](#monster-hunter-rise) | 0 | 0 | 0 | 0 | 1 | `build` → `engine` |
 | [Need For Speed™ Hot Pursuit Remastered](#need-for-speed-hot-pursuit-remastered) | 1 | 0 | 0 | 0 | 5 | `build` → `game`, `build` → `engine` |
 | [NieR:Automata The End of YoRHa Edition (010056B015FE8000)](#nierautomata-the-end-of-yorha-edition-010056b015fe8000) | 8 | 0 | 0 | 0 | 1 | `build` → `game` ×2 |
@@ -1029,6 +1031,19 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 
 - **2.1.0 `main`** `646761f6…` ([patches.py:31](../../dm/games/010093801237C000/patches.py#L31))
   - frame step `+0x119a320`: cutscene frame time: the audio clock only below a 60 fps target (state page target fps; 0 and 30 = the original predicate)
+
+### Metroid Prime 4: Beyond
+
+[Metroid Prime 4: Beyond](../../dm/games/010019A01E2F2000/README.md), `010019A01E2F2000`, [patches.py](../../dm/games/010019A01E2F2000/patches.py).
+
+- **`build` → `game`**, race, gap, judgement: GPU timer query pool: no pop from an empty pool. The engine's frame timer queries outrun the GPU replay during long loads; a function-matched rule could carry it over the game's updates
+
+- **1.0.0 `main`** `e860cbed…` ([patches.py:11](../../dm/games/010019A01E2F2000/patches.py#L11))
+  - cut `+0x112018`: GPU query pool pop: add x9, x19, #0x50 -> cbz w8, main+0x11214c (empty pool: leave)
+  - cut `+0x11201c`: GPU query pool pop: add x10, x9, x8, lsl #4 -> add x9, x19, #0x50 (moved down a word)
+  - cut `+0x112020`: GPU query pool pop: ldp x8, x0, [x10, #-0x10] -> add x10, x9, x8, lsl #4 (moved)
+  - cut `+0x112024`: GPU query pool pop: stp xzr, x20, [x10, #-0x10] -> ldp x8, x0, [x10, #-0x10] (moved)
+  - cut `+0x112028`: GPU query pool pop: padding nop -> stp xzr, x20, [x10, #-0x10] (moved)
 
 ### Monster Hunter Rise
 

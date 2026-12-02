@@ -19,6 +19,6 @@ CUTS = {
 
 # How general each patch is and could be (dm/tools/docs_patches.py "Binding", listed in docs/agents/game-patches.md)
 BINDING = [
-    {'what': 'GPU timer query pool: no pop from an empty pool', 'now': 'build', 'goal': 'game', 'purpose': 'stability',
+    {'what': 'GPU timer query pool: no pop from an empty pool', 'now': 'build', 'goal': 'game', 'purpose': 'race',
      'why': "the engine's frame timer queries outrun the GPU replay during long loads; a function-matched rule could carry it over the game's updates"},
 ]
