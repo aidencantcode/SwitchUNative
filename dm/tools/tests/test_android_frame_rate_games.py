@@ -367,8 +367,8 @@ EXPECTED = {
     '0100E000276F6000': ('The Wolf Among Us Remastered', 'limit', '-', 'own,60,45,40,30,20', 'own,90,60,45,40,30,20', 'own,120,90,60,45,40,30,20', '-', 'high'),
     # SWITCHU: Disco Elysium - The Final Cut in SwitchUNative's game list (2026-12-02)
     '01006C5015E84000': ('Disco Elysium - The Final Cut', 'limit', '-', 'own,60,45,40,30,20', 'own,90,60,45,40,30,20', 'own,120,90,60,45,40,30,20', '-', 'high'),
-    # SWITCHU: Metroid Prime 4: Beyond in SwitchUNative's game list (2026-12-02)
-    '010019A01E2F2000': ('Metroid Prime 4: Beyond', 'limit', '-', 'own,60,45,40,30,20', 'own,90,60,45,40,30,20', 'own,120,90,60,45,40,30,20', '-', 'high'),
+    # SWITCHU: Metroid Prime 4: Beyond in SwitchUNative's game list (2026-12-02); capped at 60 since 2026-12-03 (it steps once a frame)
+    '010019A01E2F2000': ('Metroid Prime 4: Beyond', 'limit', '-', 'own,60,45,40,30,20', 'own,60,45,40,30,20', 'own,60,45,40,30,20', '-', '-'),
     # SWITCHU: Assassin's Creed The Rebel Collection in SwitchUNative's game list (2026-12-02)
     '010044700DEB0000': ("Assassin's Creed The Rebel Collection", 'limit', '-', 'own,60,45,40,30,20', 'own,90,60,45,40,30,20', 'own,120,90,60,45,40,30,20', '-', 'high'),
     # SWITCHU: Little Nightmares III in SwitchUNative's game list (2026-12-02)

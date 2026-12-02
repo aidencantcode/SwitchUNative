@@ -70,7 +70,7 @@ Everything Peanuts Native plays, SwitchUNative plays. On top of that:
 | **Disco Elysium - The Final Cut** (`01006C5015E84000`) | A new profile (Unity 2020.3); boots to its menu; **up to 120 fps** with display pacing |
 | **Little Nightmares III** (`010066101A55A000`) | A new profile (Unreal Engine 4): its encrypted pak opened and its LZ4 shader archives decoded on the PC; boots to its title screen; **up to 120 fps** |
 | **Assassin's Creed The Rebel Collection** (`010044700DEB0000`) | A new profile: a reader for AnvilNext's `.forge` archives (LZO1X blocks, both versions), so Black Flag's and Rogue's 147,601 shaders split; up to 120 fps. *Not run on a device yet* |
-| **Metroid Prime 4: Beyond** (`010019A01E2F2000`) | A new profile (Retro's engine, as Metroid Prime Remastered): 248,405 shaders; **boots to its opening cinematic at 60 fps** on an Odin 3; up to 120 fps. *Gameplay not checked yet* |
+| **Metroid Prime 4: Beyond** (`010019A01E2F2000`) | A new profile (Retro's engine, as Metroid Prime Remastered): 248,405 shaders; **plays at 60 fps on an Odin 3**, every effect drawn; capped at 60 (it steps once a frame: 120 ran it at double speed) |
 
 <img src="switchu/media/wolf-120fps.jpg" alt="The Wolf Among Us Remastered's title screen at 121 fps on an AYN Odin 3" width="880">
 

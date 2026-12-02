@@ -3,10 +3,11 @@
 Retro Studios' first-person adventure for the Switch, SDK 19, on the engine of Metroid Prime Remastered. Modules `main`, `subsdk0`
 (NintendoSDK_movie) and `sdk`. A profile of SwitchUNative's own: neither Peanuts Native nor Banana Native has one for this title.
 
-**Status (current): boots, plays its opening cinematic at 60 fps on Android (2026-12-03).** On an AYN Odin 3 (Turnip Gen8 V39), packed on the PC
+**Status (current): plays on Android (2026-12-03): the opening cinematic at a locked 60 fps, and in play every effect draws as it should (the owner's
+run).** On an AYN Odin 3 (Turnip Gen8 V39), packed on the PC
 and copied to the phone, it boots through its logo movie and a loading screen to the opening cinematic at a locked 60 fps (1 % low 59, 16.5 ms
 frames), 2.6 GB. The first run skipped the pipeline prewarm (Play anyway: 124,180 pipelines, about 2.5 hours on Turnip), so a new scene compiles
-its pipelines as it first shows. Gameplay is not checked yet.
+its pipelines as it first shows. In play the graphics and every effect draw correctly; long play, audio and later areas are not checked yet.
 
 The game reads a texture builder's swizzle back (`nvnTextureBuilderGetSwizzle`), which Peanuts Native's NVN layer lacked; SwitchUNative carries Banana
 Native's implementation (`dm/gfx/nvn/hle_nvn.c`, marked SWITCHU).
@@ -34,4 +35,5 @@ Odin 3: the logo movie and the opening cinematic play cleanly.
 
 ## Frame rate
 
-Display pacing: every cap from 20 to 120, 60 by default (the Switch 1 version's rate). Not measured on a device yet.
+Display pacing, caps from 20 to 60, 60 by default (the Switch 1 version's rate). Not above 60: the game steps once a frame rather than by time, so at a
+cap of 120 on the Odin 3 it ran twice as fast. 120 fps needs a patch of its frame step (as Metroid Dread's `fps_plan`); none is reviewed yet.
