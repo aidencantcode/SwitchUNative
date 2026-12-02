@@ -1,0 +1,6 @@
+# SwitchUNative's own work per game, for the compatibility page (switchu/compat.py). Tab-separated:
+#   title ID   the game's
+#   added      "SwitchUNative" when the profile is ours (not in Peanuts Native), else empty
+#   what       what SwitchUNative changed or added for it, in one line
+01006B1011B9E000	SwitchUNative	Pause and results screens at full speed (the audio renderer's fix in hle_audren.c); profile for 1.1.0
+0100E000276F6000	SwitchUNative	New profile: a Telltale archive reader (.ttarch2, .t3fxpack) for the shader split; up to 120 fps with display pacing

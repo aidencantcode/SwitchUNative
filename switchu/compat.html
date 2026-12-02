@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwitchUNative · Compatibility</title>
+<!-- SwitchUNative's compatibility page. compat/index.html is written from this file by switchu/compat.py: edit here, then run it. -->
+<style>
+:root{--bg:#f1f2f7;--dot:#c9cbe0;--card:rgba(255,255,255,.78);--card2:rgba(255,255,255,.55);--text:#22232b;--sub:#757a8f;--line:rgba(0,0,0,.08);
+  --a1:#8b7cff;--a2:#ff7cc8;--good:#2fb872;--warn:#f2a23a;--shadow:0 10px 30px rgba(48,48,96,.12)}
+[data-theme=dark]{--bg:#0d0e14;--dot:#262a3a;--card:rgba(38,41,53,.78);--card2:rgba(38,41,53,.5);--text:#f1f2f7;--sub:#8f96ab;--line:rgba(255,255,255,.09);--shadow:0 10px 30px rgba(0,0,0,.45)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background-image:radial-gradient(var(--dot) 1.6px,transparent 1.7px);background-size:22px 22px;min-height:100vh}
+body:before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 40% at 12% 18%,color-mix(in srgb,var(--a1) 28%,transparent),transparent 70%),
+             radial-gradient(40% 40% at 90% 85%,color-mix(in srgb,var(--a2) 24%,transparent),transparent 70%);animation:drift 24s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(3%,-2%) scale(1.05)}}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 22px 60px}
+.glass{background:var(--card);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.55);box-shadow:var(--shadow)}
+[data-theme=dark] .glass{border-color:rgba(255,255,255,.08)}
+header{display:flex;align-items:center;gap:18px;padding:18px 22px;border-radius:30px}
+.mark{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 8px 20px color-mix(in srgb,var(--a1) 45%,transparent)}
+h1{margin:0;font-size:26px;font-weight:900;letter-spacing:-.01em}
+header p{margin:2px 0 0;color:var(--sub)}
+header .sp{flex:1}
+.btn{border:0;cursor:pointer;font:inherit;font-weight:700;color:var(--text);padding:10px 16px;border-radius:999px;background:var(--card2);border:1px solid var(--line);transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.btn:hover{transform:scale(1.05)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:18px 0}
+.stat{border-radius:24px;padding:16px 20px}
+.stat b{display:block;font-size:30px;font-weight:900;background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{color:var(--sub);font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;border-radius:26px;position:sticky;top:10px;z-index:5}
+.bar input{flex:1;min-width:200px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;padding:11px 18px;border-radius:999px;outline:none}
+.bar input:focus{border-color:var(--a1);box-shadow:0 0 0 4px color-mix(in srgb,var(--a1) 25%,transparent)}
+.chip{border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;font-weight:700;padding:9px 15px;border-radius:999px;cursor:pointer;transition:transform .3s cubic-bezier(.34,1.56,.64,1),background .2s}
+.chip:hover{transform:translateY(-2px)}
+.chip.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;border-color:transparent;box-shadow:0 6px 16px color-mix(in srgb,var(--a1) 40%,transparent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:18px}
+.card{border-radius:26px;padding:14px;display:flex;gap:14px;align-items:flex-start;animation:pop .5s cubic-bezier(.34,1.56,.64,1) both;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.card:hover{transform:translateY(-4px) scale(1.015)}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.96)}}
+.icon{width:76px;height:76px;flex:none;border-radius:20px;padding:4px;background:#fff;box-shadow:0 6px 14px rgba(0,0,0,.12)}
+[data-theme=dark] .icon{background:#20232d}
+.icon div{width:100%;height:100%;border-radius:16px;background:linear-gradient(135deg,var(--a1),var(--a2)) center/cover;display:grid;place-items:center;color:#fff;font-weight:900;font-size:26px}
+.card h3{margin:0 0 2px;font-size:16px;line-height:1.25}
+.tid{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--sub)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
+.tag.good{color:var(--good)} .tag.warn{color:var(--warn)} .tag.acc{color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2));border:0}
+.by{margin-top:8px;font-size:12.5px;color:var(--sub)}
+.by a,.foot a{color:inherit;font-weight:700}
+.tweak{margin-top:8px;font-size:13px;padding:8px 10px;border-radius:14px;background:color-mix(in srgb,var(--a1) 12%,transparent)}
+.notes{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700;color:var(--a1);text-decoration:none}
+table{width:100%;border-collapse:separate;border-spacing:0;margin-top:18px;border-radius:24px;overflow:hidden}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}
+th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--sub)}
+.empty{text-align:center;color:var(--sub);padding:40px}
+.foot{margin-top:30px;padding:18px 22px;border-radius:24px;color:var(--sub);font-size:13.5px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="glass">
+    <div class="mark">SU</div>
+    <div><h1>SwitchUNative compatibility</h1><p id="sub"></p></div>
+    <div class="sp"></div>
+    <button class="btn" id="view">Table</button>
+    <button class="btn" id="theme">Dark</button>
+  </header>
+  <div class="stats" id="stats"></div>
+  <div class="bar glass">
+    <input id="q" placeholder="Find a game, a title ID or who added it" autocomplete="off">
+    <span id="chips"></span>
+  </div>
+  <div id="list"></div>
+  <div class="foot glass">
+    Every game plays with your own copy: SwitchUNative ships no games, keys or firmware. Who added a game, what its profile patches and how far it plays are
+    written in <a href="https://github.com/igawa6/peanuts-native">Peanuts Native</a>, the engine SwitchUNative builds on; each card's Notes open that game's page.
+    Icons: <a href="https://api.nlib.cc">Nlib</a> (TitleDB). Made from the repository by <code>switchu/compat.py</code>.
+  </div>
+</div>
+<script>
+const DATA = /*GAMES*/null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let filter = "all", view = "grid";
+const G = DATA.games;
+const n = f => G.filter(f).length;
+$("#sub").textContent = `${n(g => g.status === "playable")} games play in app version ${DATA.app} · updated ${DATA.generated}`;
+$("#stats").innerHTML = [
+  [n(g => g.status === "playable"), "games play"],
+  [n(g => g.ours), "added by SwitchUNative"],
+  [n(g => g.fps >= 120), "run at up to 120 fps"],
+  [n(g => g.status === "progress"), "profiles in progress"],
+].map(([v, t]) => `<div class="stat glass"><b>${v}</b><span>${t}</span></div>`).join("");
+const FILTERS = [["all", "All"], ["playable", "Playable"], ["ours", "SwitchUNative"], ["120", "120 fps"], ["progress", "In progress"]];
+$("#chips").innerHTML = FILTERS.map(([k, t]) => `<button class="chip${k === filter ? " on" : ""}" data-k="${k}">${t}</button>`).join(" ");
+$("#chips").onclick = e => { const k = e.target.dataset.k; if (!k) return; filter = k; document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.k === k)); draw(); };
+$("#q").oninput = draw;
+$("#view").onclick = () => { view = view === "grid" ? "table" : "grid"; $("#view").textContent = view === "grid" ? "Table" : "Cards"; draw(); };
+const setTheme = t => { document.documentElement.dataset.theme = t; $("#theme").textContent = t === "dark" ? "Light" : "Dark"; localStorage.setItem("su-theme", t); };
+setTheme(localStorage.getItem("su-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+$("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+const person = p => /^[A-Za-z0-9-]+$/.test(p) && p !== "SwitchUNative" ? `<a href="https://github.com/${esc(p)}">${esc(p)}</a>` : esc(p);
+function shown() {
+  const q = $("#q").value.trim().toLowerCase();
+  return G.filter(g => (filter === "all" || filter === g.status || filter === "ours" && g.ours || filter === "120" && g.fps >= 120)
+    && (!q || g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q) || g.by.join(" ").toLowerCase().includes(q)));
+}
+function tags(g) {
+  const t = [g.status === "playable" ? `<span class="tag good">Playable</span>` : `<span class="tag warn">In progress</span>`];
+  if (g.ours) t.push(`<span class="tag acc">SwitchUNative</span>`);
+  if (g.version) t.push(`<span class="tag">v${esc(g.version)}</span>`);
+  if (g.fps) t.push(`<span class="tag">${g.fps >= 120 ? "Up to " : ""}${g.fps} fps</span>`);
+  if (g.companion) t.push(`<span class="tag">Companion</span>`);
+  return t.join("");
+}
+function draw() {
+  const list = shown(), el = $("#list");
+  if (!list.length) { el.innerHTML = `<div class="empty">No game matches.</div>`; return; }
+  if (view === "table") {
+    el.innerHTML = `<table class="glass"><tr><th>Game</th><th>Title ID</th><th>Status</th><th>Version</th><th>Frame rate</th><th>Added by</th><th>Since</th></tr>` +
+      list.map(g => `<tr><td><a class="notes" href="${esc(g.notes)}">${esc(g.name)}</a></td><td class="tid">${g.id}</td><td>${g.status === "playable" ? "Playable" : "In progress"}${g.ours ? " · SwitchUNative" : ""}</td>` +
+        `<td>${esc(g.version)}</td><td>${g.fps ? g.fps + " fps" : ""}</td><td>${g.by.map(person).join(", ")}</td><td>${esc(g.since)}</td></tr>`).join("") + `</table>`;
+    return;
+  }
+  el.innerHTML = `<div class="grid">` + list.map((g, i) => `
+    <div class="card glass" style="animation-delay:${Math.min(i, 24) * 18}ms">
+      <div class="icon"><div style="background-image:url('https://api.nlib.cc/nx/${g.id}/icon/256/256'),linear-gradient(135deg,var(--a1),var(--a2))"></div></div>
+      <div style="min-width:0">
+        <h3>${esc(g.name)}</h3><div class="tid">${g.id}</div>
+        <div class="tags">${tags(g)}</div>
+        ${g.by.length ? `<div class="by">Added by ${g.by.map(person).join(", ")}${g.since ? ` · in ${esc(g.since)}` : ""}</div>` : g.since ? `<div class="by">In the app since ${esc(g.since)}</div>` : ""}
+        ${g.tweak ? `<div class="tweak">${esc(g.tweak)}</div>` : ""}
+        <a class="notes" href="${esc(g.notes)}">Notes and patches →</a>
+      </div>
+    </div>`).join("") + `</div>`;
+}
+draw();
+</script>
+</body>
+</html>
