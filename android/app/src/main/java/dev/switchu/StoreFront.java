@@ -37,7 +37,23 @@ final class StoreFront extends Kit.Page implements Shell.Restylable {
     private LinearLayout content, side;
     private View firstView;
     private final Runnable fillLater = this::fill;
-    private final Runnable changed = () -> { removeCallbacks(fillLater); postDelayed(fillLater, 800); };   // many games' info arrives at once on the first visit
+    // Info that arrives later (a game's art, fetched on the first visit) changes only the pictures it concerns, where they are: the page is not made
+    // again, so the scroll, the selection and the frame rate stay as they are
+    private final Runnable changed = () -> { removeCallbacks(this.refreshArt); postDelayed(this.refreshArt, 300); };
+    private final List<Object[]> pics = new ArrayList<>();   // { ImageView, Runnable giving its source, max px }
+    private final Runnable refreshArt = () -> {
+        for (Object[] p : pics) {
+            ImageView v = (ImageView) p[0];
+            String now = ((java.util.function.Supplier<String>) p[1]).get();
+            if (now != null && !now.equals(v.getTag())) Su.image(v, now, (Integer) p[2]);
+        }
+    };
+
+    private void pic(ImageView v, java.util.function.Supplier<String> src, int maxPx) {
+        pics.add(new Object[] { v, src, maxPx });
+        String s = src.get();
+        if (s != null) Su.image(v, s, maxPx);
+    }
 
     static void open(Activity a) { Shell.push(new StoreFront(a)); }
 
@@ -124,6 +140,7 @@ final class StoreFront extends Kit.Page implements Shell.Restylable {
     private void fill() {
         if (content == null) return;
         content.removeAllViews();
+        pics.clear();
         Context c = a;
         List<G> all = games();
         switch (section) {
@@ -217,8 +234,8 @@ final class StoreFront extends Kit.Page implements Shell.Restylable {
         card.setElevation(Su.dp(c, 6));
         ImageView bg = new ImageView(c);
         bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        String h = Art.hero(c, m);
-        if (h != null) Su.image(bg, h, 900); else bg.setImageDrawable(new GradientDrawable(GradientDrawable.Orientation.TL_BR, Su.Pal.grad()));
+        bg.setImageDrawable(new GradientDrawable(GradientDrawable.Orientation.TL_BR, Su.Pal.grad()));
+        pic(bg, () -> Art.hero(c, Art.meta(c, g.tid, g.name)), 900);
         card.addView(bg, Su.fl(Su.MATCH, Su.MATCH, Gravity.CENTER));
         View shade = new View(c);
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x00000000, 0x00000000, 0xCC000000 }));
@@ -228,8 +245,7 @@ final class StoreFront extends Kit.Page implements Shell.Restylable {
         ImageView ic = new ImageView(c);
         ic.setScaleType(ImageView.ScaleType.CENTER_CROP);
         ic.setBackground(Su.round(0xFFFFFFFF, Su.dp(c, 12)));
-        String is = iconFor(g);
-        if (is != null) Su.image(ic, is, 256);
+        pic(ic, () -> iconFor(g), 256);
         lab.addView(ic, Su.ll(Su.dp(c, 44), Su.dp(c, 44)));
         ic.post(() -> Su.clipRound(ic, Su.dp(c, 12)));
         LinearLayout tx = Su.col(c);
@@ -272,8 +288,7 @@ final class StoreFront extends Kit.Page implements Shell.Restylable {
             t.addView(letter, Su.fl(Su.MATCH, Su.MATCH, Gravity.CENTER));
             ImageView iv = new ImageView(c);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            String is = iconFor(x);
-            if (is != null) Su.image(iv, is, 384);
+            pic(iv, () -> iconFor(x), 384);
             t.addView(iv, Su.fl(Su.MATCH, Su.MATCH, Gravity.CENTER));
             iv.post(() -> Su.clipRound(iv, Su.dp(c, 18)));
             if (x.mine == null) t.setAlpha(0.92f);

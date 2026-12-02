@@ -26,13 +26,21 @@ Everything Peanuts Native changed is in its own release notes.
 ### The look
 - **Glass**: every panel is a slab of glass that bends what is behind it, with coloured fringes at its edges and a Fresnel rim (a port of
   ybouane/liquidglass's shader). Studio › Glass: **Glass**, **Tint** (a light frosted colour, cheaper) or **Solid colour**, and sliders for
-  **Roughness** (clear to matte), **Refraction** and **Colour fringes**.
+  **Roughness** (clear to matte), **Refraction**, **Edge light** (the rim's white line) and **Rainbow edges** (red and blue split at the rim, as
+  a lens does).
 - **Home**: the user chip, the clock, the dock and the games' pane are all glass, and the glass bends the hero art. Tap **SwitchU** for the version,
   with the rainbow and a chime.
-- **Selection highlight** (Studio › Colours): the accent, a turning gradient, the rainbow or your own colour; thin to extra thick; glow off, soft or
-  strong. One highlight follows the controller everywhere, Peanuts' own pages included.
+- **Selection highlight** (Studio › Colours): a ring of glass in the accent, a turning gradient (the default), the rainbow or your own colour;
+  thin to extra thick; glow off, soft or strong; or a plain line. One highlight follows the controller everywhere, Peanuts' own pages included.
 - The colour wheel works with a controller (left and right: hue; up and down: colour; L and R: brightness).
 - Peanuts Native's Settings, a game's settings and Builds in SwitchUNative's glass and colours (Studio › Games and saves, on by default).
+
+### Speed
+- The Store and every page over Home run at the display's rate: Home under a page is one soft still picture instead of a live blur (on an Odin 3
+  the Store went from 16 to 30 fps to 120 fps), and glass that is scrolled away or covered is not drawn again.
+- Store info and pictures are kept in **SwitchUNative/Data** (game info, your art picks) and **SwitchUNative/Cache** (downloaded pictures and
+  ready-made thumbnails), so the Store opens without the network and without decoding big pictures again. Studio › Art sources shows the cache's
+  size and clears it. Art that arrives later replaces only the pictures it concerns; the page is no longer made again.
 
 ### Games and saves
 - Saves live in `SwitchUNative/Saves/<game name>`, and games in `SwitchUNative/Games/<game name>`; Settings moves them and keeps a record of

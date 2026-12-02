@@ -52,7 +52,7 @@ final class GlassDrawable extends Drawable {
         path.reset();
         path.addRoundRect(rect, radii, Path.Direction.CW);
         // a page of settings: a reading frost, so the words stay clear over a busy background
-        tint = new LinearGradient(0, b.top, 0, b.bottom, Su.Pal.light ? 0x8CFFFFFF : 0x5C101219, Su.Pal.light ? 0x73FFFFFF : 0x4A101219, Shader.TileMode.CLAMP);
+        tint = new LinearGradient(0, b.top, 0, b.bottom, Su.Pal.light ? 0x66FFFFFF : 0x38101219, Su.Pal.light ? 0x4DFFFFFF : 0x2A101219, Shader.TileMode.CLAMP);
         glare = new LinearGradient(0, b.top, 0, b.top + h * 0.5f, Su.Pal.light ? 0x55FFFFFF : 0x24FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
         rim = new LinearGradient(b.left, b.top, b.right, b.bottom, new int[] { 0xCCFFFFFF, 0x33FFFFFF, 0x10FFFFFF, 0x55FFFFFF }, new float[] { 0, 0.35f, 0.7f, 1 }, Shader.TileMode.CLAMP);
         frost = new LinearGradient(0, b.top, 0, b.bottom, Su.Pal.CARD_T, Su.Pal.CARD_B, Shader.TileMode.CLAMP);

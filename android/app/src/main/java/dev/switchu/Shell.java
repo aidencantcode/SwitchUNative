@@ -62,6 +62,8 @@ public final class Shell {
         });
         root.addView(layer, match());
         Glass.Look.load(a);
+        Su.moveToShared(a);
+        try { java.util.List<String> ids = new java.util.ArrayList<>(); for (String l : dev.nxnative.android.BuildConfig.NX_PROFILES.split("\n")) { String[] col = l.split("\t"); if (col.length > 0 && col[0].length() == 16) ids.add(col[0]); } Art.warm(a, ids); } catch (Throwable ignored) {}
         halo = new Halo(a);
         root.addView(halo, match());   // over SwitchU's layer and Peanuts' pages alike
         halo.watch(root);
@@ -99,7 +101,7 @@ public final class Shell {
         if (watching) return;
         watching = true;
         a.getApplication().registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-            @Override public void onActivityResumed(Activity x) { if (x == act.get()) { fullScreen(x); if (back != null) back.resume(); if (home != null && homeShown) home.resumed(); redraw(x); } }
+            @Override public void onActivityResumed(Activity x) { if (x == act.get()) { fullScreen(x); if (back != null && !backHeld) back.resume(); if (home != null && homeShown) home.resumed(); redraw(x); } }
             @Override public void onActivityPaused(Activity x) { if (x == act.get()) { if (back != null) back.pause(); if (home != null) home.paused(); } }
             @Override public void onActivityCreated(Activity x, Bundle b) {}
             @Override public void onActivityStarted(Activity x) {}
@@ -155,13 +157,22 @@ public final class Shell {
 
     static Kit.Page top() { return pages.isEmpty() ? null : pages.get(pages.size() - 1); }
 
+    private static boolean backHeld;
+
+    /** The moving background stops while a page covers Home (Home.covered), and starts again after */
+    static void backdropPaused(boolean on) {
+        backHeld = on;
+        if (back == null) return;
+        if (on) back.pause(); else { Activity x = act.get(); if (x != null && !x.isFinishing()) back.resume(); }
+    }
+
     static void push(Kit.Page p) {
         if (layer == null) return;
+        if (home != null) home.covered(true);   // first: its still is taken of the screen before the page is on it
         pages.add(p);
         layer.addView(p, match());
         if (halo != null) halo.bringToFront();   // the highlight stays over every page
         p.enter();
-        if (home != null) home.covered(true);
         focusPage(p);
     }
 

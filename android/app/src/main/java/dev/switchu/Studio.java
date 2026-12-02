@@ -463,7 +463,8 @@ final class Studio extends Kit.Page implements Shell.Restylable {
         if ("full".equals(Glass.mode(a))) {
             k.addView(Kit.slider(a, "Roughness", 0, 100, sp().getInt("glass_rough", 0), v -> v == 0 ? "Clear" : v < 35 ? v + "  ·  light frost" : v < 70 ? v + "  ·  frosted" : v + "  ·  matte", v -> { set("glass_rough", v); Glass.Look.load(a); }));
             k.addView(Kit.slider(a, "Refraction", 0, 100, sp().getInt("glass_refr", 60), v -> v == 0 ? "Flat" : String.valueOf(v), v -> { set("glass_refr", v); Glass.Look.load(a); }));
-            k.addView(Kit.slider(a, "Colour fringes", 0, 100, sp().getInt("glass_chroma", 40), v -> v == 0 ? "Off" : String.valueOf(v), v -> { set("glass_chroma", v); Glass.Look.load(a); }));
+            k.addView(Kit.slider(a, "Edge light", 0, 100, sp().getInt("glass_edge", 30), v -> v == 0 ? "Off" : v < 30 ? v + "  ·  faint" : v < 65 ? v + "  ·  bright" : v + "  ·  glowing", v -> { set("glass_edge", v); Glass.Look.load(a); }));
+            k.addView(Kit.slider(a, "Rainbow edges", 0, 100, sp().getInt("glass_chroma", 40), v -> v == 0 ? "Off" : v + "  ·  red and blue split at the rim, as a lens does", v -> { set("glass_chroma", v); Glass.Look.load(a); }));
         }
     }
 
@@ -483,6 +484,10 @@ final class Studio extends Kit.Page implements Shell.Restylable {
 
     private void art() {
         head("Art sources", "Store text, screenshots and the official pictures come from Nlib (TitleDB), by title ID, with no account. Icons, heroes and logos come from SteamGridDB with your own free API key.");
+        Glass cc = card();
+        long mb = Su.cacheBytes(a) >> 20;
+        cc.addView(Kit.line(a, R.drawable.pi_folder, "Saved store pictures", "SwitchUNative/Cache: " + mb + " MB, so the Store opens without the network. Game info and your art picks are in SwitchUNative/Data", null,
+                () -> Su.IO.execute(() -> { Su.clearCache(a); Su.UI.post(() -> { Notify.show(a, "Store pictures cleared", "They download again as the Store needs them", R.drawable.pi_folder); fill(); }); })));
         Glass k = card();
         EditText key = new EditText(a);
         key.setSingleLine(true);

@@ -106,7 +106,7 @@ final class Home extends FrameLayout {
         // the top: who and how many on the left, the device on the right
         FrameLayout top = new FrameLayout(c);
         top.setPadding(Su.dp(c, 18), Su.dp(c, 12), Su.dp(c, 18), 0);
-        Glass me = new Glass(c).reading();   // words over the art: a light veil under them
+        Glass me = new Glass(c);   // clear, as the notifications' glass
         me.radius(26);
         me.setOrientation(LinearLayout.HORIZONTAL);
         me.setGravity(Gravity.CENTER_VERTICAL);
@@ -219,10 +219,79 @@ final class Home extends FrameLayout {
 
     void paused() { isPaused = true; status.stop(); hero.motion(false); removeCallbacks(poll); }
 
+    /**
+     * A page over Home: Home goes soft behind it. One picture of the screen is taken, made small and soft, and shown in Home's place; Home's own
+     * views and the moving background stop. A live blur of Home redrew every glass panel and blurred the whole screen again each frame (16 to 30
+     * fps in the Store on an Odin 3); the still costs nothing while the page is open.
+     */
     void covered(boolean on) {
+        if (on == isCovered && (on ? still != null || shooting : still == null)) return;
         isCovered = on;
+        Glass.Back.frozen = on ? this : null;   // under a page Home's glass holds still
         hero.motion(!on && !isPaused);
-        setRenderEffect(on && !Su.calm(a) ? android.graphics.RenderEffect.createBlurEffect(Su.dp(a, 18), Su.dp(a, 18), android.graphics.Shader.TileMode.CLAMP) : null);   // a page over Home: Home goes soft behind it
+        if (on) {
+            if (Su.calm(a) || getWidth() == 0) { Shell.backdropPaused(true); return; }
+            shooting = true;
+            setRenderEffect(RenderEffect.createBlurEffect(Su.dp(a, 18), Su.dp(a, 18), Shader.TileMode.CLAMP));   // until the still is ready (a frame)
+            android.graphics.Bitmap shot = android.graphics.Bitmap.createBitmap(getWidth(), getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+            int[] at = new int[2];
+            getLocationInWindow(at);
+            try {
+                android.view.PixelCopy.request(a.getWindow(), new android.graphics.Rect(at[0], at[1], at[0] + getWidth(), at[1] + getHeight()), shot, r -> {
+                    shooting = false;
+                    if (r != android.view.PixelCopy.SUCCESS || !isCovered) { shot.recycle(); return; }
+                    showStill(soft(shot));
+                }, Su.UI);
+            } catch (Throwable t) { shooting = false; }
+        } else {
+            setRenderEffect(null);
+            if (still != null) { Kit.remove(still); still = null; }
+            for (View v : hidden) v.setVisibility(VISIBLE);
+            hidden.clear();
+            Shell.backdropPaused(false);
+        }
+    }
+
+    private ImageView still;
+    private boolean shooting;
+    private final List<View> hidden = new ArrayList<>();
+
+    private void showStill(android.graphics.Bitmap b) {
+        still = new ImageView(a);
+        still.setScaleType(ImageView.ScaleType.FIT_XY);
+        still.setImageBitmap(b);
+        hidden.clear();
+        for (int i = 0; i < getChildCount(); i++) { View v = getChildAt(i); if (v.getVisibility() == VISIBLE) { hidden.add(v); v.setVisibility(INVISIBLE); } }
+        addView(still, Su.fl(Su.MATCH, Su.MATCH, Gravity.CENTER));
+        setRenderEffect(null);
+        Shell.backdropPaused(true);   // the page shows over a still: the background need not move
+    }
+
+    /** The screen's picture, small and soft: a sixth of its size, three box blurs each way (cheap on a picture that small) */
+    private static android.graphics.Bitmap soft(android.graphics.Bitmap big) {
+        int w = Math.max(8, big.getWidth() / 6), h = Math.max(8, big.getHeight() / 6);
+        android.graphics.Bitmap s = android.graphics.Bitmap.createScaledBitmap(big, w, h, true);
+        big.recycle();
+        int[] px = new int[w * h], tmp = new int[w * h];
+        s.getPixels(px, 0, w, 0, 0, w, h);
+        for (int pass = 0; pass < 3; pass++) { box(px, tmp, w, h, 3, true); box(tmp, px, w, h, 3, false); }
+        if (!s.isMutable()) s = s.copy(android.graphics.Bitmap.Config.ARGB_8888, true);
+        s.setPixels(px, 0, w, 0, 0, w, h);
+        return s;
+    }
+
+    private static void box(int[] in, int[] out, int w, int h, int r, boolean across) {
+        int n = across ? w : h, lines = across ? h : w;
+        for (int l = 0; l < lines; l++) {
+            int ar = 0, ag = 0, ab = 0, cnt = 0;
+            for (int i = -r; i <= r; i++) { int k = Math.max(0, Math.min(n - 1, i)); int p = in[across ? l * w + k : k * w + l]; ar += p >> 16 & 255; ag += p >> 8 & 255; ab += p & 255; cnt++; }
+            for (int i = 0; i < n; i++) {
+                out[across ? l * w + i : i * w + l] = 0xFF000000 | (ar / cnt) << 16 | (ag / cnt) << 8 | (ab / cnt);
+                int o = Math.max(0, Math.min(n - 1, i - r)), q = Math.max(0, Math.min(n - 1, i + r + 1));
+                int po = in[across ? l * w + o : o * w + l], pq = in[across ? l * w + q : q * w + l];
+                ar += (pq >> 16 & 255) - (po >> 16 & 255); ag += (pq >> 8 & 255) - (po >> 8 & 255); ab += (pq & 255) - (po & 255);
+            }
+        }
     }
 
     void restyle() { String keep = selId; build(); selId = keep; loadedOnce = false; games = new ArrayList<>(); refresh(); if (!isPaused) status.start(); }
@@ -869,7 +938,7 @@ final class Home extends FrameLayout {
                 float in = -6 * d, rad = 28 * d;
                 r.set(in, in, getWidth() - in, getHeight() - in);
                 Halo.Look l = Halo.Look.now;   // Studio › Colours › Selection highlight, as the highlight everywhere else
-                if (!building && l.glass) { if (glassRing == null) glassRing = new GlassRing(this); glassRing.draw(c, r, rad, f); postInvalidateOnAnimation(); }
+                if (!building && l.glass) { if (glassRing == null) glassRing = new GlassRing(this); glassRing.draw(c, r, rad, f); if (!isCovered) postInvalidateOnAnimation(); }
                 else {
                     l.paint(ring, glow, getWidth() / 2f, getHeight() / 2f, d, f);
                     if (glow.getAlpha() > 0) c.drawRoundRect(r, rad, rad, glow);
@@ -886,7 +955,7 @@ final class Home extends FrameLayout {
             }
             if (flash > 0.01f) ringPart(c, 1f, (int) (255 * flash), d);
             super.draw(c);
-            if (building || flash > 0.01f) postInvalidateOnAnimation();   // the rainbow turns
+            if ((building || flash > 0.01f) && !isCovered) postInvalidateOnAnimation();   // the rainbow turns (not under a page)
         }
     }
 
@@ -964,7 +1033,6 @@ final class Home extends FrameLayout {
 
         Status(Context c) {
             super(c);
-            reading();
             radius(26);
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER_VERTICAL);

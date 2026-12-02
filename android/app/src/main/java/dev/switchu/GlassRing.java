@@ -69,7 +69,7 @@ final class GlassRing {
         // the light: bright along the outer edge's top, a faint line round the inner edge
         rim.setStrokeWidth(Math.max(1f, 1.3f * d));
         rim.setShader(new LinearGradient(0, r.top, 0, r.bottom, 0xF2FFFFFF, 0x40FFFFFF, Shader.TileMode.CLAMP));
-        rim.setAlpha((int) (255 * alpha));
+        rim.setAlpha((int) (255 * alpha * Math.min(1f, 0.2f + Glass.Look.edge * 1.6f)));   // Studio › Glass › Edge light
         c.drawPath(outer, rim);
         edge.setStrokeWidth(Math.max(1f, d));
         edge.setColor(0x59FFFFFF);

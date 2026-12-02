@@ -62,8 +62,22 @@ public final class Art {
     public static void unlisten(Runnable r) { LISTENERS.remove(r); }
     static void changed() { Su.UI.post(() -> { for (Runnable r : LISTENERS) r.run(); }); }
 
-    static File metaFile(Context c, String tid) { File d = new File(Su.dir(c), "meta"); d.mkdirs(); return new File(d, tid + ".json"); }
-    public static File artDir(Context c, String tid) { File d = new File(new File(Su.dir(c), "art"), tid); d.mkdirs(); return d; }
+    static File metaFile(Context c, String tid) { return new File(Su.data(c, "meta"), tid + ".json"); }
+    public static File artDir(Context c, String tid) { File d = new File(Su.data(c, "art"), tid); d.mkdirs(); return d; }
+
+    /** Every game's saved info into memory, on a worker, so the Store never reads a file while it draws; listeners hear when it is in */
+    public static void warm(Context c, java.util.Collection<String> tids) {
+        Context app = c.getApplicationContext();
+        Su.IO.execute(() -> {
+            for (String t : tids) {
+                String id = t.toUpperCase(Locale.ROOT);
+                synchronized (Art.class) { if (MEM.containsKey(id)) continue; }
+                Meta m = read(app, id);
+                if (m != null) synchronized (Art.class) { if (!MEM.containsKey(id)) MEM.put(id, m); }
+            }
+            changed();
+        });
+    }
 
     public static String key(Context c) { return Su.prefs(c).getString("sgdb_key", "").trim(); }
 

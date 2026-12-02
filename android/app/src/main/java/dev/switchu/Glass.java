@@ -70,12 +70,13 @@ public class Glass extends LinearLayout {
     /** Studio › Glass's settings, as every panel draws them; a change makes each panel build its effect again (gen) */
     static final class Look {
         static int gen;
-        static float rough = 0f, refract = 0.6f, chroma = 0.4f;
+        static float rough = 0f, refract = 0.6f, chroma = 0.4f, edge = 0.3f;
         static void load(Context c) {
             android.content.SharedPreferences p = Su.prefs(c);
             rough = p.getInt("glass_rough", 0) / 100f;
             refract = p.getInt("glass_refr", 60) / 100f;
             chroma = p.getInt("glass_chroma", 40) / 100f;
+            edge = p.getInt("glass_edge", 30) / 100f;
             gen++;
             Back.tick();   // every panel draws again with the new settings
         }
@@ -96,9 +97,9 @@ public class Glass extends LinearLayout {
             agsl.setFloatUniform("radius", r);
             agsl.setFloatUniform("zr", zr > 0 ? zr : Math.max(1f, Math.min(40 * dp, md * 0.5f)));   // liquidglass's zRadius 40, at most a pill's half height
             agsl.setFloatUniform("refr", refract * 1.15f);                          // slider 60 ≈ their default 0.69
-            agsl.setFloatUniform("chroma", chroma * 0.2f);                              // slider 40 = 0.08 (theirs 0.05)
-            agsl.setFloatUniform("edgehl", Su.Pal.light ? 0.35f : 0.5f);
-            agsl.setFloatUniform("fresnel", 1f);
+            agsl.setFloatUniform("chroma", chroma * 0.6f);                              // slider 40 = 0.24: a fringe that shows (theirs 0.05 hardly does on a phone)
+            agsl.setFloatUniform("edgehl", edge * 1.2f);                                // Edge light: the rim's white line and its glow
+            agsl.setFloatUniform("fresnel", 0.15f + edge * 1.2f);                       // and the white the rim takes at grazing angles
             agsl.setFloatUniform("tint", 0.15f);
             agsl.setFloatUniform("dp", dp);
             RenderEffect slab = RenderEffect.createRuntimeShaderEffect(agsl, "content");
@@ -126,6 +127,17 @@ public class Glass extends LinearLayout {
         static void layer(View v) {
             for (WeakReference<View> r : layers) if (r.get() == v) return;
             layers.add(new WeakReference<>(v));
+        }
+
+        private static final android.graphics.Rect SEEN = new android.graphics.Rect();
+
+        /** A view whose glass stays as it is (Home under an open page: it is blurred behind the page, and a redraw there would blur the whole
+         *  screen again each frame); null: none */
+        static View frozen;
+
+        private static boolean inside(View v, View root) {
+            for (android.view.ViewParent p = v.getParent(); p instanceof View; p = p.getParent()) if (p == root) return true;
+            return v == root;
         }
 
         static boolean ready() { return node != null && source != null; }
@@ -159,7 +171,8 @@ public class Glass extends LinearLayout {
             record();
             for (Iterator<WeakReference<View>> it = views.iterator(); it.hasNext(); ) {
                 View g = it.next().get();
-                if (g == null) it.remove(); else if (g.isShown()) g.invalidate();
+                if (g == null) it.remove();
+                else if (g.isShown() && g.getGlobalVisibleRect(SEEN) && (frozen == null || !inside(g, frozen))) g.invalidate();   // scrolled away or under a page: not drawn again
             }
         }
 
@@ -208,8 +221,8 @@ public class Glass extends LinearLayout {
     /** A panel with words to read: a deeper tint and a little more frost, so a busy background (a GIF, a video, hero art) stays behind the words */
     public Glass reading() {
         reading = true;
-        tintTop = Su.Pal.light ? 0x8CFFFFFF : 0x5C101219;
-        tintBottom = Su.Pal.light ? 0x73FFFFFF : 0x4A101219;
+        tintTop = Su.Pal.light ? 0x66FFFFFF : 0x38101219;
+        tintBottom = Su.Pal.light ? 0x4DFFFFFF : 0x2A101219;
         rebuild();
         invalidate();
         return this;

@@ -147,6 +147,58 @@ public final class Su {
 
     public static File dir(Context c) { File d = new File(c.getFilesDir(), "switchu"); d.mkdirs(); return d; }
 
+    /** SwitchUNative/Data/<sub> on the device's storage (the store's game info, the player's art picks): kept across reinstalls, out of Android's
+     *  cache cleaning. Without all-files access, the app's own folder */
+    public static File data(Context c, String sub) { return shared(c, "Data", sub, new File(dir(c), sub)); }
+
+    /** SwitchUNative/Cache/<sub> (downloaded pictures, their thumbnails): safe to delete, rebuilt as needed */
+    public static File cache(Context c, String sub) { return shared(c, "Cache", sub, new File(c.getCacheDir(), "switchu-" + sub)); }
+
+    private static File shared(Context c, String top, String sub, File fallback) {
+        File d = android.os.Environment.isExternalStorageManager() ? new File(new File(Folders.root(), top), sub) : fallback;
+        if (!d.isDirectory()) {
+            d.mkdirs();
+            File nm = new File(d.getParentFile(), ".nomedia");   // pictures in it stay out of the gallery
+            if (android.os.Environment.isExternalStorageManager() && !nm.exists()) try { nm.createNewFile(); } catch (Exception ignored) {}
+        }
+        return d;
+    }
+
+    /** Once: what earlier versions kept in the app's folders moves to SwitchUNative/Data and Cache (copied, then the old copy deleted) */
+    static void moveToShared(Context c) {
+        if (!android.os.Environment.isExternalStorageManager() || prefs(c).getBoolean("moved_shared", false)) return;
+        Context app = c.getApplicationContext();
+        IO.execute(() -> {
+            try {
+                move(new File(dir(app), "meta"), data(app, "meta"));
+                move(new File(dir(app), "art"), data(app, "art"));
+                move(new File(app.getCacheDir(), "switchu-img"), cache(app, "images"));
+                prefs(app).edit().putBoolean("moved_shared", true).apply();
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    private static void move(File from, File to) throws java.io.IOException {
+        if (!from.isDirectory() || from.equals(to)) return;
+        File[] l = from.listFiles();
+        if (l != null) for (File f : l) {
+            File t = new File(to, f.getName());
+            if (f.isDirectory()) { t.mkdirs(); move(f, t); continue; }
+            if (!t.exists()) Folders.copy(f, t);
+            f.delete();
+        }
+        from.delete();
+    }
+
+    /** The bytes the cache folders hold (Studio shows it) */
+    static long cacheBytes(Context c) { return Folders.size(cache(c, "images")) + Folders.size(cache(c, "thumbs")); }
+
+    static void clearCache(Context c) {
+        MEM.evictAll();
+        Folders.deleteTree(cache(c, "images"));
+        Folders.deleteTree(cache(c, "thumbs"));
+    }
+
     // ---- Shapes ----
 
     public static GradientDrawable round(int color, float radiusPx) {
@@ -317,11 +369,19 @@ public final class Su {
             Bitmap b = null;
             try {
                 File f;
-                if (src.startsWith("http")) {
-                    f = new File(new File(app.getCacheDir(), "switchu-img"), md5(src));
-                    if (!f.isFile()) { byte[] d = get(src, null); if (d != null) { f.getParentFile().mkdirs(); try (FileOutputStream o = new FileOutputStream(f)) { o.write(d); } } }
-                } else f = new File(src.startsWith("file:") ? src.substring(5) : src);
-                if (f.isFile()) b = decode(f, maxPx);
+                boolean web = src.startsWith("http");
+                f = web ? new File(cache(app, "images"), md5(src)) : new File(src.startsWith("file:") ? src.substring(5) : src);
+                // a thumbnail made before at this size: a small file, decoded at once (a picture of the player's own is checked against its date)
+                File th = new File(cache(app, "thumbs"), md5(key) + ".webp");
+                if (th.isFile() && th.length() > 0 && (web || th.lastModified() >= f.lastModified())) b = BitmapFactory.decodeFile(th.getPath());
+                if (b == null) {
+                    if (web && !f.isFile()) { byte[] d = get(src, null); if (d != null) { f.getParentFile().mkdirs(); File tmp = new File(f.getPath() + ".part"); try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(d); } tmp.renameTo(f); } }
+                    if (f.isFile()) b = decode(f, maxPx);
+                    if (b != null && maxPx <= 1024 && Math.max(b.getWidth(), b.getHeight()) < 4096) {   // keep the decoded size for next time
+                        Bitmap keep = b;
+                        try (FileOutputStream o = new FileOutputStream(th)) { keep.compress(Bitmap.CompressFormat.WEBP_LOSSY, 88, o); } catch (Throwable x) { th.delete(); }
+                    }
+                }
             } catch (Throwable ignored) {}
             Bitmap res = b;
             if (res != null) MEM.put(key, res);
