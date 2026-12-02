@@ -305,7 +305,8 @@ final class Studio extends Kit.Page implements Shell.Restylable {
         Glass h = card();
         h.addView(Kit.section(a, "Selection highlight"));
         h.addView(label("Colour"));
-        String mode = sp().getString("hl_mode", "accent");
+        h.addView(Kit.toggleLine(a, R.drawable.pi_prism, "Glass highlight", "A ring of glass in the colour below; off, a plain line", sp().getBoolean("hl_glass", true), v -> set("hl_glass", v)));
+        String mode = sp().getString("hl_mode", "gradient");
         h.addView(choices(new String[] { "accent", "gradient", "rainbow", "custom" }, new String[] { "Accent", "Gradient", "Rainbow", "Your colour" }, mode, v -> {
             sp().edit().putString("hl_mode", v).apply();
             if ("custom".equals(v) && !sp().contains("hl_color")) sp().edit().putInt("hl_color", Su.Pal.ACC1).apply();

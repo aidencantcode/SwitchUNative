@@ -31,6 +31,7 @@ final class Halo extends View {
     private ValueAnimator move, fade;
     private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix m = new Matrix();
+    private GlassRing glassRing;
     private SweepGradient sweep;
     private final long born = SystemClock.uptimeMillis();
     private final int[] a = new int[2], b = new int[2];
@@ -49,12 +50,13 @@ final class Halo extends View {
      * Read once per restyle; Home's tile ring draws with the same one
      */
     static final class Look {
-        String mode = "accent"; int color; float width = 3f, glowK = 1f;
+        String mode = "gradient"; int color; float width = 3f, glowK = 1f; boolean glass = true;
         static Look now = new Look();
         static void load(Context c) {
             Look l = new Look();
             android.content.SharedPreferences p = Su.prefs(c);
-            l.mode = p.getString("hl_mode", "accent");
+            l.mode = p.getString("hl_mode", "gradient");
+            l.glass = p.getBoolean("hl_glass", true);
             l.color = p.getInt("hl_color", Su.Pal.ACC1);
             l.width = p.getInt("hl_width", 3);
             l.glowK = p.getInt("hl_glow", 1);
@@ -176,10 +178,13 @@ final class Halo extends View {
         if (alphaK <= 0.01f || cur.isEmpty()) return;
         float d = getResources().getDisplayMetrics().density;
         Look l = Look.now;
-        l.paint(ring, glow, cur.centerX(), cur.centerY(), d, alphaK);
-        if (glow.getAlpha() > 0) c.drawRoundRect(cur, radius, radius, glow);
-        c.drawRoundRect(cur, radius, radius, ring);
-        if (l.turns()) postInvalidateOnAnimation();   // the gradient and the rainbow turn
+        if (l.glass) { if (glassRing == null) glassRing = new GlassRing(this); glassRing.draw(c, cur, radius, alphaK); }   // a ring of glass in the highlight's colours
+        else {
+            l.paint(ring, glow, cur.centerX(), cur.centerY(), d, alphaK);
+            if (glow.getAlpha() > 0) c.drawRoundRect(cur, radius, radius, glow);
+            c.drawRoundRect(cur, radius, radius, ring);
+        }
+        if (l.turns() || l.glass) postInvalidateOnAnimation();   // the gradient and the rainbow turn; glass follows what moves behind it
     }
 
     void restyle() { sweep = null; Look.load(getContext()); invalidate(); }

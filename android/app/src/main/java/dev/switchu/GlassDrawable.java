@@ -92,7 +92,7 @@ final class GlassDrawable extends Drawable {
                     try {
                         if (agsl == null) agsl = new RuntimeShader(Glass.AGSL);
                         effect = Glass.Look.effect(host.getContext(), agsl, w, h, pad, Math.min(radii[0], Math.min(w, h) / 2f), true);
-                    } catch (Throwable t) { failed = true; }
+                    } catch (Throwable t) { failed = true; android.util.Log.w("switchu", "glass shader: " + t); }
                 }
                 if (effect == null) { float bl = Math.max(1f, Glass.Look.blur(host.getContext(), true)); effect = RenderEffect.createBlurEffect(bl, bl, Shader.TileMode.CLAMP); }
                 node.setRenderEffect(effect);

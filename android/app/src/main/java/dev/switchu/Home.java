@@ -106,7 +106,7 @@ final class Home extends FrameLayout {
         // the top: who and how many on the left, the device on the right
         FrameLayout top = new FrameLayout(c);
         top.setPadding(Su.dp(c, 18), Su.dp(c, 12), Su.dp(c, 18), 0);
-        Glass me = new Glass(c);
+        Glass me = new Glass(c).reading();   // words over the art: a light veil under them
         me.radius(26);
         me.setOrientation(LinearLayout.HORIZONTAL);
         me.setGravity(Gravity.CENTER_VERTICAL);
@@ -140,28 +140,20 @@ final class Home extends FrameLayout {
 
         column.addView(new View(c), Su.ll(Su.MATCH, 0, 1));
 
-        Glass plate = new Glass(c);   // the games' own pane of glass, over the hero's lower part
-        plate.radius(34);
-        plate.setOrientation(LinearLayout.VERTICAL);
-        plate.setClipChildren(false);
-        plate.setClipToPadding(false);
-        plate.setPadding(0, Su.dp(c, 14), 0, Su.dp(c, 4));
         LinearLayout info = Su.col(c);
-        info.setPadding(Su.dp(c, 24), 0, Su.dp(c, 24), Su.dp(c, 2));
+        info.setPadding(Su.dp(c, 30), 0, Su.dp(c, 30), Su.dp(c, 2));
         name = Su.title(c, "", 26);
-        name.setTextColor(Su.Pal.TEXT);
+        name.setTextColor(0xFFFFFFFF);   // over the hero art
+        name.setShadowLayer(Su.dp(c, 10), 0, Su.dp(c, 1), 0xB0000000);
         Kit.ellipsize(name, 1);
         info.addView(name);
         tags = Su.row(c);
         tags.setPadding(0, Su.dp(c, 6), 0, 0);
         info.addView(tags);
-        plate.addView(info, Su.ll(Su.MATCH, Su.WRAP));
+        column.addView(info, Su.ll(Su.MATCH, Su.WRAP));
 
         shelf = new Shelf(c);
-        plate.addView(shelf, Su.ll(Su.MATCH, Su.WRAP));
-        LinearLayout.LayoutParams pl = Su.ll(Su.MATCH, Su.WRAP);
-        pl.leftMargin = pl.rightMargin = Su.dp(c, 16);
-        column.addView(plate, pl);
+        column.addView(shelf, Su.ll(Su.MATCH, Su.WRAP));
 
         empty = emptyCard();
         empty.setVisibility(GONE);
@@ -306,7 +298,7 @@ final class Home extends FrameLayout {
         if (moved) { name.setAlpha(0f); name.setTranslationX(Su.dp(a, -10)); name.animate().alpha(1f).translationX(0).setDuration(380).setInterpolator(Su.SPRING).start(); }
         tags.removeAllViews();
         // one line of plain words: the state in its colour, then when it was played and who made it, quieter
-        int col = g.ready ? Su.Pal.GOOD : g.building ? Su.Pal.accentInk() : g.buildNeeded ? Su.Pal.WARN : Su.Pal.SUB;
+        int col = g.ready ? 0xFF6EE7A0 : g.building ? 0xFFFFFFFF : g.buildNeeded ? 0xFFFFC56B : 0xCCFFFFFF;
         Art.Meta m = Art.meta(a, g.titleId, g.name);
         StringBuilder rest = new StringBuilder();
         if (g.used > 0) rest.append("   \u00b7   Played ").append(DateUtils.getRelativeTimeSpanString(g.used, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS));
@@ -315,9 +307,10 @@ final class Home extends FrameLayout {
         line.setSpan(new android.text.style.ForegroundColorSpan(col), 0, line.length(), 0);
         int at = line.length();
         line.append(rest);
-        line.setSpan(new android.text.style.ForegroundColorSpan(Su.Pal.SUB), at, line.length(), 0);
-        TextView words = Su.text(a, "", 15, Su.Pal.TEXT, Su.BOLD);
+        line.setSpan(new android.text.style.ForegroundColorSpan(0xE6FFFFFF), at, line.length(), 0);
+        TextView words = Su.text(a, "", 15, 0xFFFFFFFF, Su.BOLD);
         words.setText(line);
+        words.setShadowLayer(Su.dp(a, 8), 0, Su.dp(a, 1), 0xC0000000);
         tags.addView(Kit.ellipsize(words, 1));
         String id = g.titleId;
         removeCallbacks(heroLater);
@@ -731,24 +724,27 @@ final class Home extends FrameLayout {
         private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), halo = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float shown = -1f, sat = -1f, flash;   // the ring's drawn share (eased to the build's), the art's colour, the finished flash (1 → 0)
         private ValueAnimator shownAnim, satAnim, flashAnim;
+        private GlassRing glassRing;
 
         Tile(Context c, Library.SuGame g) {
             super(c);
             this.g = g;
             setWillNotDraw(false);
             setClipChildren(false);
-            setBackground(Su.round(0xFF1B1D24, Su.dp(c, 22)));   // seen only while the art loads
+            int frame = Su.dp(c, 6);   // a frame of glass round the art, as the dark frame was
+            setPadding(frame, frame, frame, frame);
+            setBackground(new GlassDrawable(this, GlassDrawable.radii(Su.dp(c, 26))));
             setElevation(Su.dp(c, 6));
             setOutlineAmbientShadowColor(Su.Pal.SHADOW);
             setOutlineSpotShadowColor(Su.Pal.SHADOW);
             letter = Su.text(c, g.name.isEmpty() ? "?" : g.name.substring(0, 1).toUpperCase(Locale.ROOT), 34, 0xFFFFFFFF, Su.TITLE);
             letter.setGravity(Gravity.CENTER);
-            letter.setBackground(Su.accent(Su.dp(c, 22)));
+            letter.setBackground(Su.accent(Su.dp(c, 20)));
             addView(letter, Su.fl(Su.MATCH, Su.MATCH, Gravity.CENTER));
             pic = new ImageView(c);
             pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
             addView(pic, Su.fl(Su.MATCH, Su.MATCH, Gravity.CENTER));
-            pic.post(() -> Su.clipRound(pic, Su.dp(c, 22)));
+            pic.post(() -> Su.clipRound(pic, Su.dp(c, 20)));
             mark = Su.text(c, "", 10, 0xFFFFFFFF, Su.BOLD);
             mark.setGravity(Gravity.CENTER);
             mark.setPadding(Su.dp(c, 7), Su.dp(c, 3), Su.dp(c, 7), Su.dp(c, 3));
@@ -873,10 +869,13 @@ final class Home extends FrameLayout {
                 float in = -6 * d, rad = 28 * d;
                 r.set(in, in, getWidth() - in, getHeight() - in);
                 Halo.Look l = Halo.Look.now;   // Studio › Colours › Selection highlight, as the highlight everywhere else
-                l.paint(ring, glow, getWidth() / 2f, getHeight() / 2f, d, f);
-                if (glow.getAlpha() > 0) c.drawRoundRect(r, rad, rad, glow);
-                if (!building) c.drawRoundRect(r, rad, rad, ring);   // while it builds the progress ring is its border
-                if (l.turns()) postInvalidateOnAnimation();
+                if (!building && l.glass) { if (glassRing == null) glassRing = new GlassRing(this); glassRing.draw(c, r, rad, f); postInvalidateOnAnimation(); }
+                else {
+                    l.paint(ring, glow, getWidth() / 2f, getHeight() / 2f, d, f);
+                    if (glow.getAlpha() > 0) c.drawRoundRect(r, rad, rad, glow);
+                    if (!building) c.drawRoundRect(r, rad, rad, ring);   // while it builds the progress ring is its border
+                    if (l.turns()) postInvalidateOnAnimation();
+                }
             }
             if (building) {   // the build's progress round the tile's border: a faint track, then the rainbow up to the share done
                 track.setStyle(Paint.Style.STROKE);
@@ -965,6 +964,7 @@ final class Home extends FrameLayout {
 
         Status(Context c) {
             super(c);
+            reading();
             radius(26);
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER_VERTICAL);

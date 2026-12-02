@@ -36,7 +36,7 @@ public class Glass extends LinearLayout {
      */
     static final String AGSL =
             "uniform shader content; uniform float2 size; uniform float2 full; uniform float pad; uniform float radius; uniform float zr;\n" +
-            "uniform float refract; uniform float chroma; uniform float edgehl; uniform float fresnel; uniform float tint; uniform float dp;\n" +
+            "uniform float refr; uniform float chroma; uniform float edgehl; uniform float fresnel; uniform float tint; uniform float dp;\n" +
             "float rr(float2 p, float2 b, float r) { float2 q = abs(p) - b + float2(r); return min(max(q.x, q.y), 0.0) + length(max(q, float2(0.0))) - r; }\n" +
             "float bh(float d, float z) { if (d <= 0.0) return 0.0; if (d >= z) return z; return sqrt(d * (2.0 * z - d)); }\n" +
             "float3 samp(float2 p) { return float3(content.eval(clamp(p, float2(0.5), full - float2(0.5))).rgb); }\n" +
@@ -51,8 +51,8 @@ public class Glass extends LinearLayout {
             "  float2 g = float2(hR - hL, hU - hD) / (2.0 * e); float3 N = normalize(float3(-g, 1.0));\n" +
             "  float depth = smoothstep(0.0, zr, inside);\n" +
             "  float rp = 1.0 - 1.0 / 1.5; float tn = hC * 2.0 / max(zr * 2.0, 1.0);\n" +
-            "  float2 off = (g * rp * 2.0 + g * rp * tn * 0.5) * refract * 30.0 * dp;\n" +
-            "  off += (-lp / max(h, float2(1.0))) * refract * 4.0 * dp * depth;\n" +
+            "  float2 off = (g * rp * 2.0 + g * rp * tn * 0.5) * refr * 30.0 * dp;\n" +
+            "  off += (-lp / max(h, float2(1.0))) * refr * 4.0 * dp * depth;\n" +
             "  float2 cd = N.xy * chroma * 18.0 * (edge * 0.7 + 0.3) * 2.0 * dp;\n" +
             "  float2 base = fc + off;\n" +
             "  float3 col = float3(samp(base + cd).r, samp(base).g, samp(base - cd).b);\n" +
@@ -84,15 +84,18 @@ public class Glass extends LinearLayout {
         static float pad(Context c) { return Su.dp(c, 10) + Su.dp(c, rough * 26f); }
 
         /** The slab's effect for a w × h panel of corner radius r, its recording padded by pad */
-        static RenderEffect effect(Context c, RuntimeShader agsl, int w, int h, float pad, float r, boolean reading) {
+        static RenderEffect effect(Context c, RuntimeShader agsl, int w, int h, float pad, float r, boolean reading) { return effect(c, agsl, w, h, pad, r, reading, -1); }
+
+        /** zr: the bevel's depth in px (a glass ring's thickness), -1 for a panel's (liquidglass's 40, at most half the panel) */
+        static RenderEffect effect(Context c, RuntimeShader agsl, int w, int h, float pad, float r, boolean reading, float zr) {
             float md = Math.min(w, h), bl = blur(c, reading), dp = c.getResources().getDisplayMetrics().density;
             RenderEffect blur = bl >= 0.5f ? RenderEffect.createBlurEffect(bl, bl, Shader.TileMode.CLAMP) : null;
             agsl.setFloatUniform("size", w, h);
             agsl.setFloatUniform("full", w + 2 * pad, h + 2 * pad);
             agsl.setFloatUniform("pad", pad);
             agsl.setFloatUniform("radius", r);
-            agsl.setFloatUniform("zr", Math.max(1f, Math.min(40 * dp, md * 0.5f)));   // liquidglass's zRadius 40, at most a pill's half height
-            agsl.setFloatUniform("refract", refract * 1.15f);                          // slider 60 ≈ their default 0.69
+            agsl.setFloatUniform("zr", zr > 0 ? zr : Math.max(1f, Math.min(40 * dp, md * 0.5f)));   // liquidglass's zRadius 40, at most a pill's half height
+            agsl.setFloatUniform("refr", refract * 1.15f);                          // slider 60 ≈ their default 0.69
             agsl.setFloatUniform("chroma", chroma * 0.2f);                              // slider 40 = 0.08 (theirs 0.05)
             agsl.setFloatUniform("edgehl", Su.Pal.light ? 0.35f : 0.5f);
             agsl.setFloatUniform("fresnel", 1f);
@@ -290,7 +293,7 @@ public class Glass extends LinearLayout {
                     try {
                         if (agsl == null) agsl = new RuntimeShader(AGSL);
                         effect = Look.effect(getContext(), agsl, w, h, pad, rpx, reading);
-                    } catch (Throwable t) { failed = true; }
+                    } catch (Throwable t) { failed = true; android.util.Log.w("switchu", "glass shader: " + t); }
                 }
                 if (effect == null) { float bl = Math.max(1f, Look.blur(getContext(), reading)); effect = RenderEffect.createBlurEffect(bl, bl, Shader.TileMode.CLAMP); }
                 node.setRenderEffect(effect);
