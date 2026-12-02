@@ -4262,6 +4262,39 @@ def fzlc_shaders(path, label):
 # SWITCHU(upstream-candidate) begin: Telltale Tool's archives (telltale.py)
 TT_STREAMS = (b'NCTT', b'ZCTT')
 
+# SWITCHU(upstream-candidate) begin: Bethesda's archives and shader packages (bsa.py)
+def fxp_shaders(d, label):
+    """A Bethesda shader package (.fxp, The Elder Scrolls V: Skyrim's shadersfx/shaders011.fxp): NVN programs laid out raw, each a 0x880-byte NVN control section
+    followed at once by its code area (+0x704: the code area's length, as in agl's BAHS), between small records of the package's own. Found by the control magic
+    and checked like any NVN program; labelled '#FXP@<control section's offset>'"""
+    out, bad = [], 0
+    for m in re.finditer(re.escape(CTL_MAGIC), d):
+        c = m.start()
+        if c + 0x880 > len(d): continue
+        n = struct.unpack_from('<I', d, c + 0x704)[0]
+        k = c + 0x880
+        if d[k:k + 4] not in (GFX_MAGIC, CS_MAGIC) or not 0x30 < n <= len(d) - k: bad += 1; continue
+        ctl, code = d[c:k], d[k:k + n]
+        st = 'cs' if code[:4] == CS_MAGIC else sph_stage(code)
+        if not st or check(label, st, ctl, code): bad += 1; continue
+        out.append((f'{label}#FXP@{c:#x}', st, ctl, code))
+    if bad: print(f'{label}: {bad} control section(s) without a code area of their own left out', flush=True)
+    return out
+
+def bsa_shaders(path, rel, found):
+    """A Bethesda archive (.bsa): its .fxp shader packages are read (fxp_shaders); the rest of its files (textures, meshes, sounds) hold no shaders and are not
+    scanned. → False when the file is not a BSA (scanned whole then)"""
+    import bsa
+    try:
+        with open(path, 'rb') as f: d = f.read()
+        for e in bsa.entries(d):
+            if e[0].lower().endswith('.fxp'): found += fxp_shaders(bsa.data(d, e), f'/{rel}#{e[0]}')
+    except bsa.Error as e:
+        if 'not a BSA' in str(e): return False
+        red(f'/{rel}: {e} (its shaders are left out)')
+    return True
+# SWITCHU(upstream-candidate) end
+
 # SWITCHU(upstream-candidate) begin: AnvilNext's archives (forge.py)
 def forge_shaders(path, rel, found):
     """An AnvilNext .forge archive (Assassin's Creed IV: Black Flag and Rogue, The Rebel Collection): only its compressed blocks that hold a BNSH file are
@@ -4464,6 +4497,8 @@ def scan_file_in(args):
     if head[:4] in TT_STREAMS and telltale_shaders(path, rel, found):   # SWITCHU(upstream-candidate): a Telltale archive (telltale_shaders)
         return rel, uniq_keys(found), var_pairs(found), trees
     if head[:9] == b'scimitar\0' and forge_shaders(path, rel, found):   # SWITCHU(upstream-candidate): an AnvilNext archive (forge_shaders)
+        return rel, uniq_keys(found), var_pairs(found), trees
+    if head[:4] == b'BSA\0' and bsa_shaders(path, rel, found):   # SWITCHU(upstream-candidate): a Bethesda archive (bsa_shaders)
         return rel, uniq_keys(found), var_pairs(found), trees
     # a file read whole: one of LARGE_FILE bytes or more is read by one worker at a time (LARGE_LOCK). Orbitals Deluxe Edition has a 6.4 GB IoStore container and
     # 0.1 to 0.9 GB videos; with every worker holding one, its full scan ran a 32 GB PC out of memory. Their shader markers occur in them by chance, so they are read
