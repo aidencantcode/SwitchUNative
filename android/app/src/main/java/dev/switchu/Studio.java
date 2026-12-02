@@ -30,6 +30,7 @@ import dev.nxnative.android.R;
 import dev.peanuts.ui.Library;
 
 import java.io.File;
+import java.util.List;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -54,9 +55,9 @@ final class Studio extends Kit.Page implements Shell.Restylable {
     @Override public void restyle() { int y = scroll != null ? scroll.getScrollY() : 0; build(); scroll.post(() -> scroll.scrollTo(0, y)); }
 
     private static final String[][] SECTIONS = { { "themes", "Themes" }, { "background", "Background" }, { "colors", "Colours" }, { "home", "Home" }, { "glass", "Glass" },
-            { "notify", "Notifications" }, { "art", "Art sources" }, { "about", "About" } };
+            { "notify", "Notifications" }, { "library", "Games and saves" }, { "art", "Art sources" }, { "about", "About" } };
     private static final int[] ICONS = { R.drawable.su_palette, R.drawable.pi_picture, R.drawable.pi_prism, R.drawable.pi_view_carousel, R.drawable.pi_layers,
-            R.drawable.pi_sound, R.drawable.pi_download, R.drawable.pi_info };
+            R.drawable.pi_sound, R.drawable.pi_folder_games, R.drawable.pi_download, R.drawable.pi_info };
 
     private void build() {
         removeAllViews();
@@ -64,7 +65,7 @@ final class Studio extends Kit.Page implements Shell.Restylable {
         setBackgroundColor(Su.alpha(Su.Pal.BG, 0xB8));
         LinearLayout row = Su.row(c);
         row.setGravity(Gravity.TOP);
-        Glass sg = new Glass(c);
+        Glass sg = new Glass(c).reading();
         sg.radius(30);
         sg.setOrientation(LinearLayout.VERTICAL);
         sg.setPadding(Su.dp(c, 10), Su.dp(c, 18), Su.dp(c, 10), Su.dp(c, 18));
@@ -164,6 +165,7 @@ final class Studio extends Kit.Page implements Shell.Restylable {
             case "glass": glass(); break;
             case "notify": notifications(); break;
             case "art": art(); break;
+            case "library": library(); break;
             default: about();
         }
         for (int i = 0; i < content.getChildCount(); i++) Su.popIn(content.getChildAt(i), Math.min(i, 8) * 35L);
@@ -463,6 +465,58 @@ final class Studio extends Kit.Page implements Shell.Restylable {
         kr.addView(Su.space(a, 10, 1));
         kr.addView(Kit.pill(a, "Save", R.drawable.pi_check, true, () -> save.accept(key.getText().toString().trim())));
         return kr;
+    }
+
+    // ---- Games and saves ----
+
+    private void library() {
+        head("Games and saves", "Where your built games and your saves live, on this device's storage. Each in a folder named after its game.");
+        Glass k = card();
+        k.addView(Kit.line(a, R.drawable.pi_folder_games, "Games folder", Folders.games(a).getPath(), null, () -> Shell.pickFolder(p -> {
+            if (p == null) { Notify.show(a, "Pick a folder on this device's storage", null, R.drawable.pi_warning); return; }
+            Folders.useGames(a, new java.io.File(p));
+            Notify.show(a, "New games folder", "Games you add now are built there", R.drawable.pi_folder_games);
+            fill();
+        })));
+        k.addView(Kit.line(a, R.drawable.pi_pack_in, "Move my games into it", "Each game's folder that is somewhere else moves in, with everything in it", null, () -> work("Moving your games", () -> {
+            List<String> moved = Folders.gather(a, Library.suGames(a));
+            Su.UI.post(() -> { Library.suRescan(a); Notify.show(a, moved.isEmpty() ? "Every game is in the games folder already" : "Moved " + String.join(", ", moved), null, R.drawable.pi_folder_games); fill(); });
+        })));
+        Glass s = card();
+        s.addView(Kit.line(a, R.drawable.pi_saves, "Saves folder", Folders.saves(a).getPath(), null, () -> Shell.pickFolder(p -> {
+            if (p == null) { Notify.show(a, "Pick a folder on this device's storage", null, R.drawable.pi_warning); return; }
+            moveSaves(new java.io.File(p));
+        })));
+        s.addView(Kit.line(a, R.drawable.pi_save_up, "Move my saves into it", "Each game's save is copied, checked, then the old copy goes. Never while a game runs", null, () -> moveSaves(Folders.saves(a))));
+        s.addView(Kit.toggleLine(a, R.drawable.pi_saves, "New games save there", "A game added from now on keeps its save in the saves folder, under its name", sp().getBoolean("saves_named", true), v -> sp().edit().putBoolean("saves_named", v).apply()));
+        List<String> h = Folders.history(a);
+        if (!h.isEmpty()) {
+            content.addView(Kit.section(a, "What moved"));
+            Glass hg = card();
+            for (int i = 0; i < Math.min(12, h.size()); i++) { TextView t = Su.body(a, h.get(i), 12.5f); t.setPadding(Su.dp(a, 12), Su.dp(a, 6), Su.dp(a, 12), Su.dp(a, 6)); hg.addView(t); }
+        }
+        content.addView(Kit.section(a, "Screen"));
+        Glass sc = card();
+        sc.addView(Kit.toggleLine(a, R.drawable.pi_display, "Full screen", "No status bar or navigation bar; swipe from an edge to see them", sp().getBoolean("full_screen", true), v -> { sp().edit().putBoolean("full_screen", v).apply(); Notify.show(a, "Full screen " + (v ? "on" : "off"), "Fully applies the next time the app opens", R.drawable.pi_display); }));
+        sc.addView(Kit.toggleLine(a, R.drawable.pi_settings, "Settings in SwitchU's look", "Peanuts Native's own pages (Settings, a game's settings, Builds) in liquid glass and your colours", sp().getBoolean("skin_peanuts", true), v -> sp().edit().putBoolean("skin_peanuts", v).apply()));
+    }
+
+    private void moveSaves(java.io.File to) {
+        work("Moving your saves", () -> {
+            List<String> moved = Folders.moveSaves(a, to, Library.suGames(a));
+            Su.UI.post(() -> { Notify.show(a, moved.isEmpty() ? "Saves folder set" : "Moved the saves of " + String.join(", ", moved), to.getPath(), R.drawable.pi_saves); fill(); });
+        });
+    }
+
+    interface Job { void run() throws Exception; }
+
+    /** A move off the main thread; its failure in a notification (nothing is removed before its copy is checked) */
+    private void work(String what, Job j) {
+        Notify.show(a, what, "One moment", R.drawable.pi_hourglass);
+        Su.IO.execute(() -> {
+            try { j.run(); }
+            catch (Exception e) { Su.UI.post(() -> Notify.show(a, "Nothing was lost", e.getMessage(), R.drawable.pi_warning)); }
+        });
     }
 
     private void refreshAll() { for (Library.SuGame g : Library.suGames(a)) Art.fetch(a, g.titleId, g.name, true); }

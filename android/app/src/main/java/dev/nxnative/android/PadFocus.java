@@ -50,6 +50,7 @@ final class PadFocus {
         dev.peanuts.ui.FocusFrame.watch(w.getDecorView(), (was, now) -> {   // PEANUTS: one watcher per window: a relaunch that keeps the window (a chosen theme) left two, which put each other's frames back (dev.peanuts.ui.FocusFrame)
             if (lit[0] != null) { lit[0].setForeground(old[0]); lit[0] = null; old[0] = null; }
             if (now == null || now.isInTouchMode() || now instanceof EditText || now instanceof ListView) return;
+            if (Boolean.TRUE.equals(now.getTag(R.id.su_target))) return;   // SWITCHU: SwitchUNative's controls have their own highlight (dev.switchu.Halo)
             lit[0] = now;
             old[0] = now.getForeground();
             now.setForeground(dev.peanuts.ui.FocusFrame.at(now, frame(now.getContext())));   // PEANUTS: where the view shows, also on a one-line button or tab, whose text scrolls far (dev.peanuts.ui.FocusFrame)

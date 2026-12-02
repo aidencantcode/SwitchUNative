@@ -104,6 +104,15 @@ public class Glass extends LinearLayout {
 
     public Glass radius(float dp) { radiusDp = dp; rebuild(); invalidate(); return this; }
 
+    /** A panel with text to read: a stronger frost, so a busy background (a GIF, a video, hero art) stays behind the words */
+    public Glass reading() {
+        tintTop = Su.Pal.light ? 0xC8FFFFFF : 0xB0141620;
+        tintBottom = Su.Pal.light ? 0xB0FFFFFF : 0x98141620;
+        rebuild();
+        invalidate();
+        return this;
+    }
+
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); rebuild(); }
 
     private void rebuild() {

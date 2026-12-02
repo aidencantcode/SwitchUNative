@@ -164,6 +164,8 @@ public final class PeanutsPrefs {
 
     public static File buildGameDir(String root, String titleId) {
         if (root == null || root.isEmpty() || !validTitleId(titleId)) return null;
+        File named = dev.switchu.Folders.gameFolder(root, titleId);   // SWITCHU: a folder named after the game (<root>/<Game Name>), as an import's .nup
+        if (named != null) return named;
         return new File(root, titleId.toUpperCase(Locale.ROOT));
     }
 

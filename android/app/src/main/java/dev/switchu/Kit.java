@@ -18,6 +18,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import dev.nxnative.android.R;
 
 import java.util.function.IntConsumer;
 
@@ -42,30 +43,14 @@ final class Kit {
         View first() { return null; }
     }
 
-    // ---- Focus: a controller's place shows as a lift and an accent ring ----
+    // ---- Focus: a controller's place shows as the window's one highlight (Halo) ----
 
+    /** A control a controller can land on: tagged as a target, so the highlight goes to it (Halo); it draws nothing of its own for the focus */
     static void focusable(View v) {
         v.setFocusable(true);
         v.setFocusableInTouchMode(false);
         v.setDefaultFocusHighlightEnabled(false);
-        View.OnFocusChangeListener prev = v.getOnFocusChangeListener();
-        v.setOnFocusChangeListener((x, has) -> {
-            if (prev != null) prev.onFocusChange(x, has);
-            x.animate().scaleX(has ? 1.05f : 1f).scaleY(has ? 1.05f : 1f).setDuration(has ? 460 : 260).setInterpolator(has ? Su.BOUNCE : Su.SOFT).start();
-            x.setForeground(has ? ring(x.getContext(), x) : null);
-            if (has) Su.tick(x);
-        });
-    }
-
-    private static GradientDrawable ring(Context c, View v) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(0);
-        float r = Su.dp(c, 16);
-        if (v.getBackground() instanceof GradientDrawable) { try { r = ((GradientDrawable) v.getBackground()).getCornerRadius(); } catch (Throwable ignored) {} }
-        if (v instanceof Glass) r = Su.dp(c, 22);
-        g.setCornerRadius(r);
-        g.setStroke(Su.dp(c, 3), Su.Pal.ACC1);
-        return g;
+        v.setTag(R.id.su_target, Boolean.TRUE);
     }
 
     // ---- Glyphs, pills, chips ----
@@ -81,7 +66,7 @@ final class Kit {
 
     /** A glass pill of "glyph + word" hints, a tap runs the first one */
     static Glass hints(Context c, Object... pairs) {
-        Glass g = new Glass(c);
+        Glass g = new Glass(c).reading();
         g.radius(22);
         g.setOrientation(LinearLayout.HORIZONTAL);
         g.setGravity(Gravity.CENTER_VERTICAL);
@@ -150,7 +135,7 @@ final class Kit {
 
     /** A glass card with padding */
     static Glass card(Context c) {
-        Glass g = new Glass(c);
+        Glass g = new Glass(c).reading();
         g.radius(24);
         g.setOrientation(LinearLayout.VERTICAL);
         g.setPadding(Su.dp(c, 18), Su.dp(c, 16), Su.dp(c, 18), Su.dp(c, 16));

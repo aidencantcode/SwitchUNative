@@ -30,6 +30,10 @@ Peanuts' own Home still runs underneath, hidden: the scan, the build queue and t
 | `Home` | The hero (art and logo), the shelf of tiles, the status pills, the dock, the hints |
 | `StoreFront`, `StorePage`, `GameMenu`, `ArtPicker`, `Studio` | The Store, a game's store page, Y's menu, the art picker, the settings |
 | `Art` | Store info and art: Nlib (TitleDB, no key) for every game; SteamGridDB and TheGamesDB (the player's keys) only for games in the player's library; the player's own picks and imports |
+| `Installer` | Add a game (Home's `+`): the files picked anywhere, read by the importer's probe, built into the games folder; asks where the games live the first time |
+| `Folders` | The games and saves folders, moving saves and games, the history of moves |
+| `Halo` | The selection highlight: one ring per window that follows the focused control tagged `R.id.su_target` (`Kit.focusable`), so none is left behind |
+| `Skin` | Peanuts' own pages in SwitchUNative's colours: each of its `bn_*` colours mapped to the palette, cards as frosted glass |
 | `Backdrop`, `Glass`, `Notify`, `Kit`, `Su` | Backgrounds and themes, liquid glass, notifications, controls, the palette, images and HTTP (the glass, backgrounds and notifications ported from DrasticRA) |
 
 The hooks into upstream files, each one line marked `SWITCHU`:
@@ -39,7 +43,22 @@ The hooks into upstream files, each one line marked `SWITCHU`:
 | `MainActivity.onCreate` | `setContentView(dev.switchu.Shell.wrap(this, frame, bananas))` |
 | `MainActivity.build` | `dev.switchu.Shell.built(...)`: whether Peanuts' Home is the page |
 | `MainActivity.dispatchKeyEvent`, `onBackPressed`, `onActivityResult` | `Shell.key`, `Shell.back`, `Shell.result` first |
-| `dev.peanuts.ui.Library` | `render()` tells `Library.suChanged`; the block `SuGame`/`suGames` at its end gives each game's state and what its tap, page and Build run |
+| `dev.peanuts.ui.Library` | `render()` tells `Library.suChanged`; the block at its end: `SuGame`/`suGames` (each game's state, paths, and what its tap, page and Build run), `suPath`/`suTreePath` (a picker's URI as a path), `suInstall` (a build from the installer), `suRescan` |
+| `dev.nxnative.android.PadFocus.watch` | a SwitchUNative control (tag `R.id.su_target`) gets no Peanuts focus frame: the window's one highlight is `dev.switchu.Halo` |
+| `dm/gfx/tools/shader_split.py` | a shader whose record cannot be read back is left out with a `[RED]` line instead of stopping the split (marked `SWITCHU(upstream-candidate)`) |
+| `dev.peanuts.PeanutsPrefs.buildGameDir` | `dev.switchu.Folders.gameFolder(...)`: a game's build folder is named after the game (`<games folder>/<Game Name>`), as an import's `.nup` already is; a folder by title ID that an older build made stays in use |
+
+## Games and saves
+
+```
+SwitchUNative/Games/<Game Name>/   the game's build: <Game Name>.nup and pack/ (Peanuts' game folder and build folder are both this Games folder)
+SwitchUNative/Saves/<Game Name>/   its save (Peanuts' per-game save folder: the launcher's folder_save_<title ID>, given to the game as DM_SAVE)
+```
+
+- Adding a game (Home's `+`, `Installer`): the player picks the files (base, update, DLC: NSP, NSZ, XCI, XCZ, .nup, from anywhere); each is read by the importer's probe (`dev.peanuts.importer.Native`) to know what it is; the build is Peanuts' own (`BuildRequest`, `BuildPipeline`) with the Games folder as its root.
+- Saves: `Folders.moveSaves` copies a save, checks the copy's size, then removes the old one with what sits beside it (`.lock`, the pending set), and sets the game's save folder; never while a game's process runs. A new game's save starts in the Saves folder (`Folders.placeNewSaves`).
+- Every move is written down in the app (Studio › Games and saves › What moved, the `moves` list in `switchu` prefs) with where it came from and the app version.
+- **After merging a new Peanuts Native**, check that it still keeps a game's save folder in `folder_save_<title ID>` (`dev.nxnative.android.Prefs.folder`, `GameActivity.saveDir`) and its builds under `PeanutsPrefs.buildGameDir`. If either moved, follow it in `Folders` (`saveOf`, `gameFolder`) before releasing, so saves are found where they are.
 
 ## The compatibility page
 

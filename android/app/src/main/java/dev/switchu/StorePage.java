@@ -144,7 +144,7 @@ final class StorePage extends Kit.Page implements Shell.Restylable {
             buttons.addView(Su.space(c, 10, 1));
             buttons.addView(Kit.pill(c, "Files", R.drawable.pi_folder_build, false, g.build));
         } else {
-            firstButton = Kit.pill(c, "Add your games", R.drawable.pi_folder_games, true, Shell::openSettings);
+            firstButton = Kit.pill(c, "Add this game", R.drawable.su_add, true, () -> Installer.open(a));
             buttons.addView(firstButton);
         }
         buttons.addView(Su.space(c, 10, 1));

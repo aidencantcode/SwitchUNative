@@ -184,7 +184,7 @@ final class Home extends FrameLayout {
         b.setPadding(0, Su.dp(c, 8), 0, Su.dp(c, 16));
         g.addView(b);
         LinearLayout r = Su.row(c);
-        r.addView(Kit.pill(c, "Add games", R.drawable.pi_folder_games, true, Shell::openSettings));
+        r.addView(Kit.pill(c, "Add a game", R.drawable.su_add, true, () -> Installer.open(a)));
         r.addView(Su.space(c, 10, 1));
         r.addView(Kit.pill(c, "Supported games", R.drawable.su_store, false, () -> StoreFront.open(a)));
         g.addView(r);
@@ -229,6 +229,7 @@ final class Home extends FrameLayout {
         List<String> ids = new ArrayList<>();
         for (Library.SuGame g : now) ids.add(g.titleId);
         Art.owned(ids);
+        Folders.placeNewSaves(a, now);   // a new game keeps its save in the saves folder, under its name
         sort(now);
         boolean same = sig(now).equals(sig(games));
         boolean structure = now.size() != games.size();
@@ -782,11 +783,12 @@ final class Home extends FrameLayout {
             holder = Su.row(c);
             holder.setPadding(Su.dp(c, 8), Su.dp(c, 6), Su.dp(c, 8), Su.dp(c, 6));
             holder.setClipChildren(false);
+            holder.setClipToPadding(false);   // the selected item grows and lifts past the row's padding: never cut off
             addView(holder);
             add(R.drawable.su_store, "Store", () -> StoreFront.open(a));
             add(R.drawable.su_palette, "Themes", () -> Studio.open(a));
             add(R.drawable.pi_build, "Builds", () -> dev.peanuts.ui.BuildsPage.open(a, null));
-            add(R.drawable.pi_folder_games, "Add games", Shell::openSettings);
+            add(R.drawable.su_add, "Add a game", () -> Installer.open(a));
             add(R.drawable.pi_settings, "Settings", Shell::openSettings);
         }
 

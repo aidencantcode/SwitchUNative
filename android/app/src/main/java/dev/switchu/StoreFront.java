@@ -54,7 +54,7 @@ final class StoreFront extends Kit.Page implements Shell.Restylable {
         LinearLayout row = Su.row(c);
         row.setGravity(Gravity.TOP);
         side = Su.col(c);
-        Glass sg = new Glass(c);
+        Glass sg = new Glass(c).reading();
         sg.radius(30);
         sg.setOrientation(LinearLayout.VERTICAL);
         sg.setPadding(Su.dp(c, 10), Su.dp(c, 18), Su.dp(c, 10), Su.dp(c, 18));

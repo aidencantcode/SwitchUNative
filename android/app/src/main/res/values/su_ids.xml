@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SWITCHU: view tags of SwitchUNative (dev.switchu): a control the selection highlight goes to (Halo), a page already skinned (Skin) -->
+<resources>
+    <item type="id" name="su_target" />
+    <item type="id" name="su_skin" />
+</resources>

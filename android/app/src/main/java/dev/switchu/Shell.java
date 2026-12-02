@@ -27,6 +27,8 @@ public final class Shell {
 
     private static WeakReference<Activity> act = new WeakReference<>(null);
     private static FrameLayout layer, frame;
+    private static View bananas;
+    private static Halo halo;
     private static Backdrop back;
     private static Home home;
     private static final ArrayList<Kit.Page> pages = new ArrayList<>();
@@ -48,6 +50,7 @@ public final class Shell {
         back = new Backdrop(a);
         root.addView(back, match());
         frame = peanutsFrame;
+        Shell.bananas = bananas;
         root.addView(peanutsFrame, match());
         layer = new FrameLayout(a);
         layer.setClipChildren(false);
@@ -58,8 +61,35 @@ public final class Shell {
             return in;
         });
         root.addView(layer, match());
+        halo = new Halo(a);
+        layer.addView(halo, match());
+        halo.watch(root);
+        fullScreen(a);
         watch(a);
         return root;
+    }
+
+    /** Back from another app (a picker): the window is drawn anew. Without this it kept its last frame until the next touch or key (seen on Android 15) */
+    static void redraw(Activity a) {
+        View d = a.getWindow().getDecorView();
+        Runnable r = () -> { d.requestLayout(); d.invalidate(); if (layer != null) layer.invalidate(); };
+        d.postDelayed(r, 250);
+        d.postDelayed(r, 900);
+    }
+
+    /** The whole screen: no status bar or navigation bar (a swipe from an edge shows them for a moment) */
+    static void fullScreen(Activity a) {
+        if (!Su.prefs(a).getBoolean("full_screen", true)) return;
+        try {
+            android.view.Window w = a.getWindow();
+            w.setDecorFitsSystemWindows(false);
+            w.getAttributes().layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+            android.view.WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                c.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(WindowInsets.Type.systemBars());
+            }
+        } catch (Throwable ignored) {}
     }
 
     private static FrameLayout.LayoutParams match() { return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT); }
@@ -68,7 +98,7 @@ public final class Shell {
         if (watching) return;
         watching = true;
         a.getApplication().registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-            @Override public void onActivityResumed(Activity x) { if (x == act.get()) { if (back != null) back.resume(); if (home != null && homeShown) home.resumed(); } }
+            @Override public void onActivityResumed(Activity x) { if (x == act.get()) { fullScreen(x); if (back != null) back.resume(); if (home != null && homeShown) home.resumed(); redraw(x); } }
             @Override public void onActivityPaused(Activity x) { if (x == act.get()) { if (back != null) back.pause(); if (home != null) home.paused(); } }
             @Override public void onActivityCreated(Activity x, Bundle b) {}
             @Override public void onActivityStarted(Activity x) {}
@@ -96,6 +126,7 @@ public final class Shell {
             Notify.clearHint();
             peanutsFrame.setVisibility(View.VISIBLE);   // Peanuts' own page, on its own background (its colours are made for it)
             peanutsFrame.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            Skin.install(peanutsFrame, bananas);   // Peanuts' page in SwitchU's colours, over SwitchU's backdrop
             if (home != null) home.paused();
         }
     }
@@ -110,6 +141,8 @@ public final class Shell {
         Su.Pal.load(a);
         Su.loadFonts(a);
         if (back != null) back.reload();
+        Skin.restyle(a);
+        if (halo != null) halo.restyle();
         if (home != null) home.restyle();
         for (Kit.Page p : new ArrayList<>(pages)) if (p instanceof Restylable) ((Restylable) p).restyle();
     }
@@ -124,6 +157,7 @@ public final class Shell {
         if (layer == null) return;
         pages.add(p);
         layer.addView(p, match());
+        if (halo != null) halo.bringToFront();   // the highlight stays over every page
         p.enter();
         if (home != null) home.covered(true);
         focusPage(p);
@@ -190,7 +224,17 @@ public final class Shell {
 
     // ---- Pickers (MainActivity.onActivityResult, first) ----
 
-    static final int PICK = 7781;
+    static final int PICK = 7781, PICK_TREE = 7782;
+    private static java.util.function.Consumer<String> pickedTree;
+
+    /** A folder: its /storage path, or null when the picker gave one off a local volume */
+    static void pickFolder(java.util.function.Consumer<String> done) {
+        Activity a = act.get();
+        if (a == null) return;
+        pickedTree = done;
+        try { a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_TREE); }
+        catch (Throwable t) { Notify.show(a, "No folder picker", "This device has no app to pick folders with", 0); }
+    }
     private static Consumer<List<Uri>> picked;
 
     static void pick(String mime, boolean many, Consumer<List<Uri>> done) {
@@ -204,6 +248,12 @@ public final class Shell {
     }
 
     public static boolean result(Activity a, int request, int result, Intent data) {
+        if (request == PICK_TREE) {
+            java.util.function.Consumer<String> d = pickedTree;
+            pickedTree = null;
+            if (d != null && result == Activity.RESULT_OK && data != null && data.getData() != null) d.accept(dev.peanuts.ui.Library.suTreePath(data.getData()));
+            return true;
+        }
         if (request != PICK) return false;
         Consumer<List<Uri>> d = picked;
         picked = null;
@@ -212,6 +262,7 @@ public final class Shell {
         if (data.getClipData() != null) for (int i = 0; i < data.getClipData().getItemCount(); i++) out.add(data.getClipData().getItemAt(i).getUri());
         else if (data.getData() != null) out.add(data.getData());
         if (!out.isEmpty()) d.accept(out);
+        redraw(a);
         return true;
     }
 }

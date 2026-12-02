@@ -3614,7 +3614,29 @@ public final class Library {
         public boolean ready, building, listed, supported, buildNeeded;
         public long used;
         public Runnable tap, page, build;
+        /** The game's file or folder and its pack folder as the list has them (null for a game the scan found but no build lists yet) */
+        public String gameDir, packDir;
     }
+
+    /** A file picker's content URI as a /storage path (PathUtil), null when the provider gives none */
+    public static String suPath(android.net.Uri u) { return Upstream.documentToPath(u); }
+
+    /** A folder picker's tree URI as a /storage path, null off a local volume */
+    public static String suTreePath(android.net.Uri u) { return Upstream.treeToPath(u); }
+
+    /** A build of these files (SwitchUNative's installer): the pipeline's id, 0 when it refused (it says why in its own dialog); Home then shows it building */
+    public static int suInstall(Activity a, dev.peanuts.build.BuildRequest r) {
+        int id = BuildPipeline.start(a, r, false, new dev.peanuts.build.BuildListener() {
+            @Override public void progress(String step, int percent, String detail) {}
+            @Override public void done(boolean ok, String message, String code) { Library l = current; if (l != null) l.render(); }
+        });
+        Library l = current;
+        if (l != null && l.a == a) { l.takeRunning(); l.render(); }
+        return id;
+    }
+
+    /** Read the folders again (their places changed) */
+    public static void suRescan(Activity a) { rescan(a); }
 
     /** Run after every render of the library (the main thread) */
     public static Runnable suChanged;
@@ -3638,6 +3660,7 @@ public final class Library {
         for (Row r : l.rows()) {
             SuGame g = new SuGame();
             g.titleId = r.id().toUpperCase(Locale.ROOT); g.name = r.name(); g.used = r.used(); g.listed = r.game != null;
+            if (r.entry != null) { g.gameDir = r.entry.gameDir; g.packDir = r.entry.packDir; }
             int st = r.status();
             g.building = l.isBuilding(r);
             g.supported = st != NO_PROFILE;
@@ -3657,7 +3680,22 @@ public final class Library {
             g.build = g.building ? () -> BuildsPage.open(a, r.id()) : r.title != null ? () -> l.sheet(r.title) : page;
             out.add(g);
         }
+        // a game that builds for the first time has no row yet (its .nup is still being written): it shows from its build, and a queued one from the queue
+        Build b = build;
+        if (b != null) suPending(a, out, b.titleId, b.name, b.failed ? -1 : Math.max(0, b.percent), b.failed ? "Build stopped" : "Building " + Math.max(0, b.percent) + "%");
+        BuildQueue q = BuildPipeline.queueNow();
+        if (q != null) for (BuildQueue.Item i : q.items()) suPending(a, out, i.titleId(), i.name(), -1, i.running() ? "Building" : "In the build queue");
         return out;
+    }
+
+    private static void suPending(Activity a, List<SuGame> out, String titleId, String name, int percent, String state) {
+        if (titleId == null) return;
+        for (SuGame x : out) if (x.titleId.equalsIgnoreCase(titleId)) return;
+        SuGame g = new SuGame();
+        g.titleId = titleId.toUpperCase(Locale.ROOT); g.name = name == null || name.isEmpty() ? g.titleId : name;
+        g.building = true; g.supported = true; g.percent = percent; g.state = state;
+        g.tap = () -> BuildsPage.open(a, titleId); g.page = g.tap; g.build = g.tap;
+        out.add(g);
     }
     // SWITCHU end
 }
