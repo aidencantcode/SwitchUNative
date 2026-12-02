@@ -5,6 +5,8 @@
 
 **Your Switch games on Android, natively, in a home that feels like a console.**
 
+**[Website](https://aidencantcode.github.io/SwitchUNative/)** · **[Download](https://github.com/aidencantcode/SwitchUNative/releases/latest)** · **[Compatibility](https://aidencantcode.github.io/SwitchUNative/compat/)**
+
 <img src="switchu/media/home.jpg" alt="SwitchUNative's Home: Metroid Prime 4: Beyond selected, its hero art and logo across the top, the games in glass frames and the dock in glass" width="880">
 
 </div>
@@ -84,8 +86,9 @@ Everything Peanuts Native plays, SwitchUNative plays. On top of that:
 
 ## Compatibility
 
-[The compatibility page](compat/index.html) lists every game: whether it plays, its version, its frame rate, who added it, and what SwitchUNative
-changed. It is made from this repository by `python3 switchu/compat.py`, and kept up to date as games are added here and in Peanuts Native.
+[The compatibility page](https://aidencantcode.github.io/SwitchUNative/compat/) lists every game: whether it plays, its version, its frame rate, who added it, and what SwitchUNative
+changed. It and [the website](https://aidencantcode.github.io/SwitchUNative/) are made from this repository (`switchu/compat.py`, `switchu/site.py`)
+and published by GitHub Pages on every push, so they follow the games added here and in Peanuts Native.
 
 Who added each game, what its profile patches and how far it plays are all written in **[Peanuts Native](https://github.com/igawa6/peanuts-native)**:
 each game's notes are in its `dm/games/<title ID>/README.md` there.
