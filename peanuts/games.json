@@ -158,7 +158,9 @@
     "01006B1011B9E000",
     "0100E000276F6000",
     "01006C5015E84000",
-    "010066101A55A000"
+    "010066101A55A000",
+    "010019A01E2F2000",
+    "010044700DEB0000"
   ],
   "games": [
     {
@@ -259,6 +261,25 @@
       "contributors": [],
       "profile": "dm/games/01006F8002326000/game.tsv",
       "note": "dm/games/01006F8002326000/README.md"
+    },
+    {
+      "title_id": "010044700DEB0000",
+      "name": "Assassin's Creed The Rebel Collection",
+      "profile_name": "Assassin's Creed The Rebel Collection",
+      "builds": [
+        {
+          "version": "v0",
+          "number": 0,
+          "display": "1.0.0"
+        }
+      ],
+      "readme_update": "1.0.0",
+      "package": "v0",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/010044700DEB0000/game.tsv",
+      "note": null
     },
     {
       "title_id": "0100F8D01A06E000",
@@ -1515,7 +1536,7 @@
       "since": "0.1.10",
       "contributors": [],
       "profile": "dm/games/010066101A55A000/game.tsv",
-      "note": null
+      "note": "dm/games/010066101A55A000/README.md"
     },
     {
       "title_id": "0100DCA0064A6000",
@@ -1660,6 +1681,25 @@
       "contributors": [],
       "profile": "dm/games/010093801237C000/game.tsv",
       "note": "dm/games/010093801237C000/README.md"
+    },
+    {
+      "title_id": "010019A01E2F2000",
+      "name": "Metroid Prime 4: Beyond",
+      "profile_name": "Metroid Prime 4: Beyond",
+      "builds": [
+        {
+          "version": "v0",
+          "number": 0,
+          "display": "1.0.0"
+        }
+      ],
+      "readme_update": "1.0.0",
+      "package": "v0",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/010019A01E2F2000/game.tsv",
+      "note": null
     },
     {
       "title_id": "010012101468C000",
