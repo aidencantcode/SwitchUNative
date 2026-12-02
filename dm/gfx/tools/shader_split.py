@@ -5292,8 +5292,13 @@ def split_tables(results, big, files, dumps, J, common, zdicts, cache, targeted=
     sp, cover = separable_pairs(keys); pairs |= sp
     if cover: print(f'single-stage programs: {len({v for v, _ in sp}):,} vertex shaders are paired with a cover of {len(cover)} pixel shader(s) ({" ".join(cover)})')
     order = sorted(keys, key=lambda k: (group(keys[k][0]), keys[k][0], k))   # the same input gives byte-identical output
-    for key in order:
-        if keys[key][4][1]: red(f'key {key}: {keys[key][4][1]}')
+    # SWITCHU(upstream-candidate): a shader whose record cannot be read back (its code area holds the control magic: dmsh_build cuts there) is left out with a
+    # [RED] line, as the scanners leave out a shader they cannot use, instead of stopping the whole game (Little Nightmares III: 1 of 32,541)
+    for key in [k for k in order if keys[k][4][1]]:
+        print(f'[RED] key {key} ({keys[key][0]}): {keys[key][4][1]}: left out', flush=True)
+        per_src[group(keys[key][0])] -= 1
+        del keys[key]
+        order.remove(key)
     recs = collections.Counter(); rows = []; facts = {}; stat = collections.Counter()
     for key in order:
         where, st, ctl, code, _ = keys[key]

@@ -99,6 +99,7 @@ One row per profile; the notes are each profile's `README.md`.
 | [Diablo III: Eternal Collection](01001B300B9BE000/README.md) | `01001B300B9BE000` | 2.7.7.92380 | 8.2.0 | Blizzard's engine, FMOD | NVN |
 | [Digimon Story Time Stranger](010062E01FE0C000/README.md) | `010062E01FE0C000` | 1.2.2 | 20.5.21 | Media.Vision's engine (MVGL archives), CRIWARE | NVN <!-- PEANUTS: Peanuts-only profile --> |
 | [Digimon Story Cyber Sleuth: Complete Edition](010014E00DB56000/README.md) | `010014E00DB56000` | 1.0.3 | 6.4.0 | Media.Vision MVGL | OpenGL |
+| [Disco Elysium - The Final Cut](01006C5015E84000/README.md) | `01006C5015E84000` | update v851968 | 11 | Unity 2020.3.12f1 IL2CPP | NVN <!-- SWITCHU: SwitchUNative-only profile --> |
 | [Dispatch](01008BA02525A000/README.md) | `01008BA02525A000` | 1.0.19657 | 20.5.15 | Unreal Engine 4 | NVN <!-- PEANUTS: Peanuts-only profile --> |
 | [Donkey Kong Bananza](040074A01BF12000/README.md) | `040074A01BF12000` | v458752 (Switch 2) | 20.5.19 (Ounce) | Nintendo EPD (sead / agl / gsys) | NVN2 |
 | [Donkey Kong Country Returns HD](01009D901BC56000/README.md) | `01009D901BC56000` | 1.1.0 | 18.3.5 | Unity 6000.0.28f1 IL2CPP | NVN |
@@ -144,6 +145,7 @@ One row per profile; the notes are each profile's `README.md`.
 | [Kirby's Return to Dream Land Deluxe](01006B601380E000/README.md) | `01006B601380E000` | 1.0.0 (base) | 13.3.5 | HAL Laboratory's engine (NintendoWare) | NVN <!-- PEANUTS: Peanuts-only profile --> |
 | [LEGO 2K Drive](0100739018020000/README.md) | `0100739018020000` | 1.17 | 14.3.0 | Unreal Engine 4.27.2, FMOD | NVN <!-- PEANUTS: Peanuts-only profile --> |
 | [LEGO CITY UNDERCOVER](010085500130A000/README.md) | `010085500130A000` | 1.0.3 | 1.3.1 | TT Games' engine (Nu2) | NVN <!-- PEANUTS: Peanuts-only profile --> |
+| [Little Nightmares III](010066101A55A000/README.md) | `010066101A55A000` | update v65536 | 19.3.3 | Unreal Engine 4 (IoStore, encrypted pak index), Wwise | NVN <!-- SWITCHU: SwitchUNative-only profile --> |
 | [Mega Man Star Force Legacy Collection](0100C99024EDE000/README.md) | `0100C99024EDE000` | 1.0.1 | 20.5.15 | RE Engine (Capcom), Havok, Wwise | NVN <!-- PEANUTS: Peanuts-only profile --> |
 | [Mega Man 11](0100B0C0086B0000/README.md) | `0100B0C0086B0000` | 1.0.1 | 4.5.0 | MT Framework (Capcom) | NVN <!-- PEANUTS: Peanuts-only profile --> |
 | [One Piece Pirate Warriors 4](01008FE00E2F6000/README.md) | `01008FE00E2F6000` | 1.0.0, 1.8.7 | 8.3.2 | Unknown | NVN <!-- PEANUTS: Peanuts-only profile --> |

@@ -4,3 +4,5 @@
 #   what       what SwitchUNative changed or added for it, in one line
 01006B1011B9E000	SwitchUNative	Pause and results screens at full speed (the audio renderer's fix in hle_audren.c); profile for 1.1.0
 0100E000276F6000	SwitchUNative	New profile: a Telltale archive reader (.ttarch2, .t3fxpack) for the shader split; up to 120 fps with display pacing
+01006C5015E84000	SwitchUNative	New profile (Unity 2020.3): built on the phone by the installer, boots to its menu; up to 120 fps with display pacing
+010066101A55A000	SwitchUNative	New profile (Unreal Engine 4): its encrypted pak opened and its LZ4 shader archives decoded on the PC; boots to its title screen; up to 120 fps with display pacing
