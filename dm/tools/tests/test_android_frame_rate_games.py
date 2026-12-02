@@ -371,6 +371,8 @@ EXPECTED = {
     '010019A01E2F2000': ('Metroid Prime 4: Beyond', 'limit', '-', 'own,60,45,40,30,20', 'own,60,45,40,30,20', 'own,60,45,40,30,20', '-', '-'),
     # SWITCHU: Assassin's Creed The Rebel Collection in SwitchUNative's game list (2026-12-02)
     '010044700DEB0000': ("Assassin's Creed The Rebel Collection", 'limit', '-', 'own,60,45,40,30,20', 'own,90,60,45,40,30,20', 'own,120,90,60,45,40,30,20', '-', 'high'),
+    # SWITCHU: The Elder Scrolls V: Skyrim in SwitchUNative's game list (2026-12-03)
+    '01000A10041EA000': ('The Elder Scrolls V: Skyrim', 'limit', '-', 'own,60,45,40,30,20', 'own,60,45,40,30,20', 'own,60,45,40,30,20', '-', '-'),
     # SWITCHU: Little Nightmares III in SwitchUNative's game list (2026-12-02)
     '010066101A55A000': ('Little Nightmares III', 'limit', '-', 'own,60,45,40,30,20', 'own,90,60,45,40,30,20', 'own,120,90,60,45,40,30,20', '-', 'high'),
 }

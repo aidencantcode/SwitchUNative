@@ -160,7 +160,8 @@
     "01006C5015E84000",
     "010066101A55A000",
     "010019A01E2F2000",
-    "010044700DEB0000"
+    "010044700DEB0000",
+    "01000A10041EA000"
   ],
   "games": [
     {
@@ -279,7 +280,7 @@
       "since": "0.1.10",
       "contributors": [],
       "profile": "dm/games/010044700DEB0000/game.tsv",
-      "note": null
+      "note": "dm/games/010044700DEB0000/README.md"
     },
     {
       "title_id": "0100F8D01A06E000",
@@ -1699,7 +1700,7 @@
       "since": "0.1.10",
       "contributors": [],
       "profile": "dm/games/010019A01E2F2000/game.tsv",
-      "note": null
+      "note": "dm/games/010019A01E2F2000/README.md"
     },
     {
       "title_id": "010012101468C000",
@@ -2890,6 +2891,25 @@
       "contributors": [],
       "profile": "dm/games/010021C000B6A000/game.tsv",
       "note": "dm/games/010021C000B6A000/README.md"
+    },
+    {
+      "title_id": "01000A10041EA000",
+      "name": "The Elder Scrolls V: Skyrim",
+      "profile_name": "The Elder Scrolls V: Skyrim",
+      "builds": [
+        {
+          "version": "v327680",
+          "number": 327680,
+          "display": null
+        }
+      ],
+      "readme_update": "v327680",
+      "package": "v327680",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/01000A10041EA000/game.tsv",
+      "note": "dm/games/01000A10041EA000/README.md"
     },
     {
       "title_id": "01007A3024D10000",
