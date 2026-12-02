@@ -39,3 +39,14 @@ Odin 3: the logo movie and the opening cinematic play cleanly.
 
 Display pacing, caps from 20 to 60, 60 by default (the Switch 1 version's rate). Not above 60: the game steps once a frame rather than by time, so at a
 cap of 120 on the Odin 3 it ran twice as fast. 120 fps needs a patch of its frame step (as Metroid Dread's `fps_plan`); none is reviewed yet.
+
+Tried for 120 (2026-12-03, not kept): the game takes a frame's time from a table by its frame mode, `main+0x13a3328` = {1/60, 1/30}, indexed by
+`[main+0x1809d68] == 0` (e.g. `main+0x24cef4`), and its frames a second from `main+0x13a3428` = {60, 30}. `fps_plan_120` rows making the 60 mode's
+entries 1/120 and 120 ran the game at 121.5 fps, but it crashed in its first load (`main+0x11204c`, the empty-stack pop below). Kept at 60 until a
+start at 120 loads reliably; the rows are in the history (`git stash` "mp4-120-experiment" on the owner's machine).
+
+## Known crash
+
+`main+0x11204c` (SEGV): a pop from an empty stack in a time-sliced queue (`main+0x111fa0`, its time budget in `main+0x1121d0`), 30 to 40 s into a
+load. Seen only with an experiment in (Banana Native's `nvnTextureBuilderGetSwizzle`, the 120 fps rows above); the shipped profile at 60 loads and
+plays, saves included.
