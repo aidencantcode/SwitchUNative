@@ -2,7 +2,7 @@
 
 Insane Code's retro racing game. Update 1.1.0 (v65536) over the base game. SDK 9.4.1, MonoGame for the Switch (Microsoft.Xna.Framework over NVN), sound through `nn::audio` (XNB sound effects, Opus music). 64-bit; modules `main` and `sdk`. A profile of its own: Banana Native has none for this title.
 
-**Status (current): plays on Android.** On an AYN Odin 3 it boots, passes the profile select and the menus, and plays Career races (one won to the finish) and Time Attack to the high scores screen, at 60 fps on Qualcomm's driver and on Turnip, with the firmware's shared fonts. The pause and race results screens run at 9 to 17 fps on the current host: see Open. Not run on the Mac.
+**Status (current): plays on Android.** On an AYN Odin 3 it boots, passes the profile select and the menus, and plays Career races (one won to the finish) and Time Attack to the high scores screen, at 60 fps on Qualcomm's driver and on Turnip, with the firmware's shared fonts. The pause and race results screens run at 60 fps with the audio renderer change of Found on (part of this fork). Not run on the Mac.
 
 ## Tested on
 
@@ -57,9 +57,10 @@ From the survey, before any rewrite:
 
 ## Open
 
-- The pause and race results screens run at 9 to 17 fps until the audio renderer change above lands (`DM_AUDREN_WAIT`).
 - Game speed at 60 fps not measured against a clock.
 - 120 fps not tried: the game has no frame limit or frame step that was found, and whether it steps by elapsed time is not known.
 - Memory layout: the survey's guess, not measured.
 - No 10-minute run yet; the Career mode was played on Qualcomm's driver only.
 - The base game without the update (v0) not run.
+
+In SwitchUNative's game list (`peanuts/release-titles.txt`, so in the default APK), with no readiness row. <!-- SWITCHU -->

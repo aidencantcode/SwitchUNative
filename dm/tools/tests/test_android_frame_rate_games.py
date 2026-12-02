@@ -362,6 +362,8 @@ EXPECTED = {
     # PEANUTS: Hades II and Tiebreak on the 0.1.10 release list (2026-12-02)
     '0100A00019DE0000': ('Hades II', 'limit', '-', 'own,60,45,40,30,20', 'own,90,60,45,40,30,20', 'own,120,90,60,45,40,30,20', '-', 'high'),
     '010008301AA96000': ('Tiebreak: Official Game of the ATP and WTA', 'limit', '-', 'own,60,45,40,30,20', 'own,90,60,45,40,30,20', 'own,120,90,60,45,40,30,20', '-', 'high'),
+    # SWITCHU: 80's OVERDRIVE in SwitchUNative's game list (2026-12-02)
+    '01006B1011B9E000': ("80's OVERDRIVE", 'target', '-', 'own,60,30,20,15', 'own,60,30,20,15', 'own,60,30,20,15', '60', '-'),
 }
 
 if __name__ == '__main__':
