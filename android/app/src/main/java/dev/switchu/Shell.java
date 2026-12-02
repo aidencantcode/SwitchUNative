@@ -1,0 +1,217 @@
+package dev.switchu;
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.Intent;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * SwitchUNative's layer over Peanuts' Home (dev.nxnative.android.MainActivity, hooks marked SWITCHU): the backdrop under everything, our Home in place of
+ * Peanuts' while Peanuts' Home is the page, and our pages (store, Studio, art) above it. Peanuts' own pages (Settings, a game's settings, Builds, the
+ * first-run setup) show as they are, over the backdrop; Back from them returns here.
+ */
+public final class Shell {
+    private Shell() {}
+
+    private static WeakReference<Activity> act = new WeakReference<>(null);
+    private static FrameLayout layer, frame;
+    private static Backdrop back;
+    private static Home home;
+    private static final ArrayList<Kit.Page> pages = new ArrayList<>();
+    private static boolean homeShown, watching;
+    static Runnable settings;
+
+    static Activity activity() { return act.get(); }
+
+    /** MainActivity.onCreate: its frame goes into ours, over the backdrop and under our layer */
+    public static View wrap(Activity a, FrameLayout peanutsFrame, View bananas) {
+        act = new WeakReference<>(a);
+        Su.Pal.load(a);
+        Su.loadFonts(a);
+        if (!Su.prefs(a).contains("theme_key")) Backdrop.apply(a, Backdrop.THEMES[0]);
+        pages.clear();
+        home = null;
+        homeShown = false;
+        FrameLayout root = new FrameLayout(a);
+        back = new Backdrop(a);
+        root.addView(back, match());
+        frame = peanutsFrame;
+        root.addView(peanutsFrame, match());
+        layer = new FrameLayout(a);
+        layer.setClipChildren(false);
+        layer.setVisibility(View.GONE);
+        layer.setOnApplyWindowInsetsListener((v, in) -> {
+            Insets s = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            v.setPadding(s.left, s.top, s.right, s.bottom);
+            return in;
+        });
+        root.addView(layer, match());
+        watch(a);
+        return root;
+    }
+
+    private static FrameLayout.LayoutParams match() { return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT); }
+
+    private static void watch(Activity a) {
+        if (watching) return;
+        watching = true;
+        a.getApplication().registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityResumed(Activity x) { if (x == act.get()) { if (back != null) back.resume(); if (home != null && homeShown) home.resumed(); } }
+            @Override public void onActivityPaused(Activity x) { if (x == act.get()) { if (back != null) back.pause(); if (home != null) home.paused(); } }
+            @Override public void onActivityCreated(Activity x, Bundle b) {}
+            @Override public void onActivityStarted(Activity x) {}
+            @Override public void onActivityStopped(Activity x) {}
+            @Override public void onActivitySaveInstanceState(Activity x, Bundle b) {}
+            @Override public void onActivityDestroyed(Activity x) { if (x == act.get()) { pages.clear(); home = null; } }
+        });
+    }
+
+    /** MainActivity.build() ended: whether Peanuts' Home is the page (ours shows then, unless the first-run setup has to), and its Settings */
+    public static void built(Activity a, FrameLayout peanutsFrame, boolean peanutsHome, Runnable openSettings) {
+        if (a != act.get() || layer == null) return;
+        settings = openSettings;
+        boolean ours = peanutsHome && !dev.peanuts.ui.Library.suSetup(a);
+        homeShown = ours;
+        if (ours) {
+            if (home == null) { home = new Home(a); layer.addView(home, 0, match()); }
+            layer.setVisibility(View.VISIBLE);
+            peanutsFrame.setVisibility(View.GONE);
+            peanutsFrame.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            home.shown();
+            if (!pages.isEmpty()) focusPage(top());
+        } else {
+            layer.setVisibility(View.GONE);
+            Notify.clearHint();
+            peanutsFrame.setVisibility(View.VISIBLE);   // Peanuts' own page, on its own background (its colours are made for it)
+            peanutsFrame.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            if (home != null) home.paused();
+        }
+    }
+
+    static Home home() { return home; }
+    static void openSettings() { if (settings != null) settings.run(); }
+
+    /** Theme, background or colours changed: everything drawn again in them */
+    static void restyle() {
+        Activity a = act.get();
+        if (a == null) return;
+        Su.Pal.load(a);
+        Su.loadFonts(a);
+        if (back != null) back.reload();
+        if (home != null) home.restyle();
+        for (Kit.Page p : new ArrayList<>(pages)) if (p instanceof Restylable) ((Restylable) p).restyle();
+    }
+
+    interface Restylable { void restyle(); }
+
+    // ---- Pages ----
+
+    static Kit.Page top() { return pages.isEmpty() ? null : pages.get(pages.size() - 1); }
+
+    static void push(Kit.Page p) {
+        if (layer == null) return;
+        pages.add(p);
+        layer.addView(p, match());
+        p.enter();
+        if (home != null) home.covered(true);
+        focusPage(p);
+    }
+
+    private static void focusPage(Kit.Page p) {
+        p.post(() -> {
+            View f = p.first();
+            if (f != null && !p.isInTouchMode()) f.requestFocus();
+        });
+    }
+
+    static void pop() {
+        Kit.Page p = top();
+        if (p == null) return;
+        pages.remove(p);
+        p.closed();
+        p.exit(() -> Kit.remove(p));
+        Kit.Page under = top();
+        if (under != null) focusPage(under);
+        else if (home != null) home.covered(false);
+    }
+
+    static void popAll() { while (!pages.isEmpty()) { Kit.Page p = pages.remove(pages.size() - 1); p.closed(); Kit.remove(p); } if (home != null) home.covered(false); }
+
+    // ---- Keys and Back (MainActivity.dispatchKeyEvent and onBackPressed, first) ----
+
+    public static boolean key(Activity a, KeyEvent e) {
+        if (a != act.get() || !homeShown) return false;
+        int k = e.getKeyCode();
+        Kit.Page p = top();
+        if (p != null) {
+            if (p.key(e)) return true;
+            if (k == KeyEvent.KEYCODE_BUTTON_B || k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_ESCAPE) {
+                if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) pop();
+                return true;
+            }
+            if (k == KeyEvent.KEYCODE_BUTTON_A) {   // A presses the focused control
+                if (e.getAction() == KeyEvent.ACTION_UP) {
+                    View f = a.getCurrentFocus();
+                    if (f == null || !isIn(f, p)) { View first = p.first(); if (first != null) first.requestFocus(); }
+                    else f.performClick();
+                }
+                return true;
+            }
+            if (k == KeyEvent.KEYCODE_BUTTON_X || k == KeyEvent.KEYCODE_BUTTON_Y || k == KeyEvent.KEYCODE_BUTTON_START) return true;   // not Peanuts' shortcuts under a page
+            if (a.getCurrentFocus() == null || !isIn(a.getCurrentFocus(), p)) {   // the first press of the pad lands on the page
+                if (e.getAction() == KeyEvent.ACTION_DOWN && isMove(k)) { View first = p.first(); if (first != null) { first.requestFocus(); return true; } }
+            }
+            return false;
+        }
+        return home != null && home.key(e);
+    }
+
+    static boolean isMove(int k) { return k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN || k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT; }
+
+    private static boolean isIn(View v, View root) { for (Object x = v; x instanceof View; x = ((View) x).getParent()) if (x == root) return true; return false; }
+
+    public static boolean back(Activity a) {
+        if (a != act.get() || !homeShown || pages.isEmpty()) return false;
+        pop();
+        return true;
+    }
+
+    // ---- Pickers (MainActivity.onActivityResult, first) ----
+
+    static final int PICK = 7781;
+    private static Consumer<List<Uri>> picked;
+
+    static void pick(String mime, boolean many, Consumer<List<Uri>> done) {
+        Activity a = act.get();
+        if (a == null) return;
+        picked = done;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime);
+        if (mime.contains(",")) { i.setType("*/*"); i.putExtra(Intent.EXTRA_MIME_TYPES, mime.split(",")); }
+        if (many) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try { a.startActivityForResult(i, PICK); } catch (Throwable t) { Notify.show(a, "No file picker", "This device has no app to pick files with", 0); }
+    }
+
+    public static boolean result(Activity a, int request, int result, Intent data) {
+        if (request != PICK) return false;
+        Consumer<List<Uri>> d = picked;
+        picked = null;
+        if (d == null || result != Activity.RESULT_OK || data == null) return true;
+        List<Uri> out = new ArrayList<>();
+        if (data.getClipData() != null) for (int i = 0; i < data.getClipData().getItemCount(); i++) out.add(data.getClipData().getItemAt(i).getUri());
+        else if (data.getData() != null) out.add(data.getData());
+        if (!out.isEmpty()) d.accept(out);
+        return true;
+    }
+}

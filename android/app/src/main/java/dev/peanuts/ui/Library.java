@@ -1249,6 +1249,7 @@ public final class Library {
      */
     private void render() {
         if (box == null) return;
+        if (suChanged != null) UI.post(suChanged);   // SWITCHU: SwitchUNative's home follows what this one shows (dev.switchu.Home)
         dev.peanuts.ctl.Ctl.screen();   // the control interface's status file follows the filter, Find and what builds
         if (SetupPage.needed(a)) {   // the first-run setup: its own page in place of the library (SetupPage keeps it, and builds a step again only when what it shows changed)
             Motion.clear();
@@ -3604,4 +3605,59 @@ public final class Library {
         if (why != null) { Haptics.play(anchor(), Haptics.Word.REJECT); new AlertDialog.Builder(a).setTitle("Build").setMessage(why).setPositiveButton("OK", null).show(); }
         else if (building(t.titleId)) Haptics.play(anchor(), Haptics.Word.HEAVY);
     }
+
+    // SWITCHU begin: SwitchUNative's home (dev.switchu.Home) shows this library's games in its own look: what each cover is, and what its tap, its page and
+    // its Build run, the same as a cover's here (bind, cover). This Home still runs underneath (the scan, the build queue, the launch), hidden
+    public static final class SuGame {
+        public String titleId, name, state;
+        public int percent = -1;
+        public boolean ready, building, listed, supported, buildNeeded;
+        public long used;
+        public Runnable tap, page, build;
+    }
+
+    /** Run after every render of the library (the main thread) */
+    public static Runnable suChanged;
+
+    public static boolean suSetup(Activity a) { return SetupPage.needed(a); }
+
+    /** The game's own icon (its NACP picture, saved by the scan or the import), null when there is none yet */
+    public static File suIconFile(Activity a, String titleId) {
+        File d = PeanutsPrefs.iconsDir(a);
+        File f = d == null || titleId == null ? null : new File(d, titleId.toUpperCase(Locale.ROOT) + ".png");
+        return f != null && f.isFile() && f.length() > 0 ? f : null;
+    }
+
+    /** Every game this app version runs: title ID to name */
+    public static Map<String, String> suSupported() { return Upstream.profiles(); }
+
+    public static List<SuGame> suGames(Activity a) {
+        Library l = current;
+        List<SuGame> out = new ArrayList<>();
+        if (l == null || l.a != a || l.games == null) return out;
+        for (Row r : l.rows()) {
+            SuGame g = new SuGame();
+            g.titleId = r.id().toUpperCase(Locale.ROOT); g.name = r.name(); g.used = r.used(); g.listed = r.game != null;
+            int st = r.status();
+            g.building = l.isBuilding(r);
+            g.supported = st != NO_PROFILE;
+            g.ready = st == READY && !g.building;
+            g.buildNeeded = st == BUILD && !g.building;
+            Build b = build;
+            boolean mine = b != null && r.id().equalsIgnoreCase(b.titleId);
+            if (g.building && mine && !b.failed) g.percent = Math.max(0, b.percent);
+            g.state = g.building ? (mine && b.failed ? "Build stopped" : g.percent >= 0 ? "Building " + g.percent + "%" : "In the build queue")
+                    : st == READY ? "Ready to play" : st == BUILD ? "Build needed" : "Not supported yet";
+            Runnable page = r.game != null ? () -> l.toPage(r, null) : () -> l.sheet(r.title);
+            g.page = page;
+            if (g.building) g.tap = () -> BuildsPage.open(a, r.id());
+            else if (st == READY && r.game != null) g.tap = () -> l.play(r);
+            else if (st == BUILD) g.tap = r.title != null ? () -> l.sheet(r.title) : () -> l.toPage(r, null);
+            else g.tap = page;
+            g.build = g.building ? () -> BuildsPage.open(a, r.id()) : r.title != null ? () -> l.sheet(r.title) : page;
+            out.add(g);
+        }
+        return out;
+    }
+    // SWITCHU end
 }

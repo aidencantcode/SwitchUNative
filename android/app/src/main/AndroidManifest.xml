@@ -22,11 +22,12 @@
     <!-- allowNativeHeapPointerTagging off: the host hands malloc'd blocks to guest code, which must see untagged pointers (also turned off in nxhost_main) -->
     <!-- hasFragileUserData: the app's storage holds the saves and the packs (AppStorage); uninstalling asks whether to keep it -->
     <!-- NxApp: every process opens a .nup picked in place (PickedNup) -->
+    <!-- SWITCHU: SwitchUNative's own launcher icon (res/mipmap-anydpi-v26/su_launcher.xml) -->
     <application
         android:name=".NxApp"
         android:label="@string/app_name"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:icon="@mipmap/su_launcher"
+        android:roundIcon="@mipmap/su_launcher"
         android:theme="@android:style/Theme.DeviceDefault"
         android:extractNativeLibs="false"
         android:allowNativeHeapPointerTagging="false"
