@@ -13,7 +13,13 @@ enum { SAMPLES = 240, NMIX = 8, NCMD = 6 };
 // test_renderer_blocks: the renderer each appended block came from; the output holds what it is given and plays none of it
 static int blocks_on; static gbuf *blocks[AR_MAX][NBUF]; static int blocks_n[AR_MAX];
 static void blocks_exec(void *obj, void *state);
-void *guest_sym(const char *name) { return blocks_on && strstr(name, "ExecuteAudioRendererRendering") ? (void *)blocks_exec : NULL; }
+// test_update_hold: the SDK's AudioRenderSystem::Update, counted
+static int updates_on, updates_n;
+static Result update_sdk(void *sys, void *o, size_t on, void *p, size_t pn, const void *in, size_t inn) { (void)sys; (void)o; (void)on; (void)p; (void)pn; (void)in; (void)inn; updates_n++; return 0; }
+void *guest_sym(const char *name) {
+    if (updates_on && strstr(name, "AudioRenderSystem6Update")) return (void *)update_sdk;
+    return blocks_on && strstr(name, "ExecuteAudioRendererRendering") ? (void *)blocks_exec : NULL;
+}
 void *objmap_get(const void *key) { (void)key; return NULL; }
 void objmap_put(const void *key, void *value) { (void)key; (void)value; }
 void *objmap_del(const void *key) { (void)key; return NULL; }
@@ -222,7 +228,34 @@ static void test_renderer_blocks(void) {
     memset(g_ar, 0, sizeof g_ar);
 }
 
+// Updates with nothing rendered since the one before: a renderer opened without effects passes each to the SDK at once, with no wait for the render thread and no
+// catch-up frame; one with effects is held, and DM_AUDREN_WAIT (1 or 0) holds every renderer's (80's OVERDRIVE: about 20 held updates a frame, 9 to 17 fps)
+static void test_update_hold(const char *wait) {
+    if (wait) setenv("DM_AUDREN_WAIT", wait, 1); else unsetenv("DM_AUDREN_WAIT");
+    memset(g_ar, 0, sizeof g_ar);
+    ar_t *a = &g_ar[0]; static uint8_t sys[0x400];
+    pthread_mutex_init(&a->cq_mu, NULL); pthread_cond_init(&a->cq_cv, NULL);
+    a->handle[0] = sys; a->sys = sys; atomic_store(&a->open, 1);
+    assert(update_holds(a) == (wait != NULL));
+    a->effects = 1; assert(update_holds(a)); a->effects = 0;
+    if (wait) return;
+    updates_on = 1;
+    struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0);
+    for (int i = 0; i < 20; i++) assert(h_ars_Update(sys, NULL, 0, NULL, 0, NULL, 0) == 0);
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    double ms = (double)(t1.tv_sec - t0.tv_sec) * 1e3 + (double)(t1.tv_nsec - t0.tv_nsec) / 1e6;
+    assert(updates_n == 20 && atomic_load(&a->updates) == 20 && atomic_load(&a->renders) == 0 && atomic_load(&a->catchups) == 0);
+    assert(ms < 15);   // held, the second update alone would wait 15 ms for a render thread that is not there
+}
+
 int main(int argc, char **argv) {
+    const char *waits[] = {NULL, "1", "0"};
+    for (int i = 0; i < 3; i++) {   // DM_AUDREN_WAIT is read once a process
+        pid_t pid = fork(); assert(pid >= 0);
+        if (!pid) { test_update_hold(waits[i]); _exit(0); }
+        int status; assert(waitpid(pid, &status, 0) == pid);
+        assert(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    }
     test_two_renderers();   // PEANUTS
     test_renderer_blocks();
     if (argc == 2 && !strcmp(argv[1], "--histogram")) { test_histogram(); return 0; }
@@ -241,6 +274,6 @@ int main(int argc, char **argv) {
         assert(WIFEXITED(status) && WEXITSTATUS(status) == 0);
     }
     test_histogram();
-    puts("audren layout: two renderers, renderers' own blocks, bounded histograms, malformed-list rejection, unaligned and truncated headers, SDK 4/5/6/16/21 stereo PCM and empty/incomplete startup recovery passed");   // PEANUTS
+    puts("audren layout: updates held only for renderers with effects, two renderers, renderers' own blocks, bounded histograms, malformed-list rejection, unaligned and truncated headers, SDK 4/5/6/16/21 stereo PCM and empty/incomplete startup recovery passed");   // PEANUTS
     return 0;
 }

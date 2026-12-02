@@ -111,6 +111,7 @@ typedef struct {
     int16_t frame[FRAME_MAX * 2]; int frame_n;   // the latest frame (stereo int16)
     _Atomic uint64_t frames, nonsilent, updates, renders, catchups;
     uint64_t last_r; int updated;            // the render count at the last update, once there was one
+    int effects;                             // the effect count it was opened with (AudioRendererParameter +0x18): none, its updates are not held for a frame (update_holds)
     int16_t cq[CQ][FRAME_MAX * 2]; int cq_n[CQ]; _Atomic uint32_t cq_head, cq_tail;   // output queue of catch-up frames
     pthread_mutex_t cq_mu; pthread_cond_t cq_cv;   // the render thread signals each frame it takes off the queue, and each render (catch-up pacing)
     int sink_logged;
@@ -297,6 +298,7 @@ static Result ar_open(void **handle, void *ev, const uint8_t *param, void *work,
         memset(a, 0, sizeof *a);
         pthread_mutex_init(&a->cq_mu, NULL); pthread_cond_init(&a->cq_cv, NULL);
         a->handle[0] = handle[0]; a->handle[1] = handle[1]; atomic_store(&a->open, 1);
+        a->effects = *(int32_t *)(param + 0x18);
     }
     pthread_mutex_unlock(&g_ar_mu);
     LOG("audren: renderer %d opened from %s+%#llx", a ? ar_index(a) : -1, m ? m->name : "host", m ? (unsigned long long)((uint8_t *)ra - m->base) : 0ULL);
@@ -609,7 +611,14 @@ HLE_FORCE("_ZN2nn5audio6server17AudioRenderSystem29ExecuteAudioRendererRendering
 // queue was full ran it at 11,000 updates a second on one core, the game's sound about 50 times faster than the output. Waiting keeps the queue full instead: the render thread then
 // only plays queued frames, and the driver's own updates render every frame. A queued frame does not signal the renderer event: the SDK signals it in each render, and a game woken by a
 // queued frame updated with nothing rendered since, which rendered the next catch-up frame, and so on (Big Brain Academy: Brain vs. Brain, one catch-up per update instead of 37 a run)
-HLE_FORCE("_ZN2nn5audio6server17AudioRenderSystem6UpdateEPvmS3_mPKvm", "renderer update: if nothing was rendered since the last update, render a catch-up frame first (so effects get initialized), then hand over to the SDK",
+// DM_AUDREN_WAIT, read once: -1 when it is not set
+static int audren_wait_mode(void) { static int m = -2; if (m == -2) { const char *e = getenv("DM_AUDREN_WAIT"); m = e ? atoi(e) : -1; } return m; }
+// Whether an update with nothing rendered since the one before is held for a frame (the wait below, else a catch-up frame). The frame in between is there for an effect's
+// initialization, so a renderer opened without effects is not held: its updates go straight to the SDK, as the console's renderer takes every update whatever it has rendered
+// since. Held, they cost up to 5 ms each: 80's OVERDRIVE (MonoGame) updates many times a frame on its pause and race results screens, from its SoundEffectStream thread and its
+// main thread, each update under one game lock, and those screens ran at 9 to 17 fps. DM_AUDREN_WAIT set (1 waits, 0 renders a catch-up frame at once) holds every renderer's updates
+static int update_holds(const ar_t *a) { return audren_wait_mode() >= 0 || a->effects > 0; }
+HLE_FORCE("_ZN2nn5audio6server17AudioRenderSystem6UpdateEPvmS3_mPKvm", "renderer update: for a renderer with effects, if nothing was rendered since the last update, render a catch-up frame first (so effects get initialized), then hand over to the SDK",
           Result, h_ars_Update, uint8_t *sys, void *o, size_t on, void *p, size_t pn, const void *in, size_t inn) {
     static Result (*orig)(void *, void *, size_t, void *, size_t, const void *, size_t); if (!orig) orig = gsym("_ZN2nn5audio6server17AudioRenderSystem6UpdateEPvmS3_mPKvm");
     // PEANUTS: the update's own renderer (nxnative 18b435ac38): its counts, queue and render thread, in every a-> below
@@ -621,8 +630,10 @@ HLE_FORCE("_ZN2nn5audio6server17AudioRenderSystem6UpdateEPvmS3_mPKvm", "renderer
     // twice in a row moves nothing there; a catch-up frame here ran the voices 5 ms ahead of the clock each time. Fire Emblem: Three Houses streams its music through a
     // voice's four 5 ms wave buffers and refills them by the clock: one update in four rendered a catch-up frame, the voice reached buffers not refilled yet, and a quarter
     // of the sounding blocks were exact copies of the block 20 ms before (crackle); Animal Crossing: New Horizons the same
-    if (a->updated && r == a->last_r) {   // PEANUTS: a->
-        static int wait_on = -1; if (wait_on < 0) { const char *e = getenv("DM_AUDREN_WAIT"); wait_on = !e || atoi(e); }
+    int hold = update_holds(a);
+    if (!hold && !a->updated) LOG("audren: renderer %d has no effects: its updates are not held for a rendered frame (DM_AUDREN_WAIT=1 holds them)", ar_index(a));
+    if (hold && a->updated && r == a->last_r) {   // PEANUTS: a->
+        int wait_on = audren_wait_mode() != 0;
         if (wait_on && atomic_load(&a->cq_tail) == atomic_load(&a->cq_head)) {   // (no queued frame: the render thread renders its next one itself)   PEANUTS: a->
             struct timespec dl; clock_gettime(CLOCK_REALTIME, &dl); dl.tv_nsec += 15000000; if (dl.tv_nsec >= 1000000000) { dl.tv_sec++; dl.tv_nsec -= 1000000000; }
             pthread_mutex_lock(&a->cq_mu);   // PEANUTS: a->, to the end of this wait
@@ -633,7 +644,7 @@ HLE_FORCE("_ZN2nn5audio6server17AudioRenderSystem6UpdateEPvmS3_mPKvm", "renderer
             r = atomic_load(&a->renders);
         }
     }
-    if (a->updated && r == a->last_r) {   // PEANUTS: a->, to the end of this block
+    if (hold && a->updated && r == a->last_r) {   // PEANUTS: a->, to the end of this block
         uint64_t c = atomic_fetch_add(&a->catchups, 1) + 1;
         if (c <= 3) LOG("audren: renderer %d: no frame rendered before update %llu, rendering a catch-up frame first (%llu so far)", ar_index(a), (unsigned long long)u, (unsigned long long)c);
         uint32_t t = atomic_load(&a->cq_tail);
