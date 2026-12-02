@@ -4262,6 +4262,20 @@ def fzlc_shaders(path, label):
 # SWITCHU(upstream-candidate) begin: Telltale Tool's archives (telltale.py)
 TT_STREAMS = (b'NCTT', b'ZCTT')
 
+# SWITCHU(upstream-candidate) begin: AnvilNext's archives (forge.py)
+def forge_shaders(path, rel, found):
+    """An AnvilNext .forge archive (Assassin's Creed IV: Black Flag and Rogue, The Rebel Collection): only its compressed blocks that hold a BNSH file are
+    decoded (LZO1X), their BNSH signatures made the standard 'BNSH' and four zeros, and each block is scanned as a blob, labelled '#FORGE@<block offset>'.
+    → False when the file is not a forge (scanned whole then)"""
+    import forge
+    try:
+        for h, d in forge.shader_blocks(path, '/' + rel): scan_blob(bytes(d), f'/{rel}#FORGE@{h:#x}', found)
+    except forge.Error as e:
+        if 'not a forge' in str(e): return False
+        red(str(e))
+    return True
+# SWITCHU(upstream-candidate) end
+
 def telltale_shaders(path, rel, found):
     """A Telltale .ttarch2 archive (The Wolf Among Us Remastered: 61 archives, 9 GB): only its table and its effect packs (.t3fxpack) are read, so the meshes,
     textures and sounds are never decoded. Each shader of a pack is a small header, its code area, then its control section, which ends the shader; the shaders
@@ -4448,6 +4462,8 @@ def scan_file_in(args):
             return rel, uniq_keys(found), var_pairs(found), trees
     # PEANUTS(upstream-candidate) end
     if head[:4] in TT_STREAMS and telltale_shaders(path, rel, found):   # SWITCHU(upstream-candidate): a Telltale archive (telltale_shaders)
+        return rel, uniq_keys(found), var_pairs(found), trees
+    if head[:9] == b'scimitar\0' and forge_shaders(path, rel, found):   # SWITCHU(upstream-candidate): an AnvilNext archive (forge_shaders)
         return rel, uniq_keys(found), var_pairs(found), trees
     # a file read whole: one of LARGE_FILE bytes or more is read by one worker at a time (LARGE_LOCK). Orbitals Deluxe Edition has a 6.4 GB IoStore container and
     # 0.1 to 0.9 GB videos; with every worker holding one, its full scan ran a 32 GB PC out of memory. Their shader markers occur in them by chance, so they are read
