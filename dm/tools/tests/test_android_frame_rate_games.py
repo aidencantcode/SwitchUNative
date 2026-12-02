@@ -364,7 +364,7 @@ EXPECTED = {
     '010008301AA96000': ('Tiebreak: Official Game of the ATP and WTA', 'limit', '-', 'own,60,45,40,30,20', 'own,90,60,45,40,30,20', 'own,120,90,60,45,40,30,20', '-', 'high'),
     # SWITCHU: 80's OVERDRIVE in SwitchUNative's game list (2026-12-02)
     '01006B1011B9E000': ("80's OVERDRIVE", 'target', '-', 'own,60,30,20,15', 'own,60,30,20,15', 'own,60,30,20,15', '60', '-'),
-    '0100E000276F6000': ('The Wolf Among Us Remastered', 'target', '-', 'own,60,30,20,15', 'own,60,30,20,15', 'own,60,30,20,15', '60', '-'),
+    '0100E000276F6000': ('The Wolf Among Us Remastered', 'limit', '-', 'own,60,45,40,30,20', 'own,90,60,45,40,30,20', 'own,120,90,60,45,40,30,20', '-', 'high'),
 }
 
 if __name__ == '__main__':

@@ -2,7 +2,20 @@
 
 Telltale's remaster of its 2013 episodic adventure, on Telltale Tool for the Switch (`NSX.18.3.6984`), SDK 22.2.5, sound through FMOD. 64-bit; modules `main`, `subsdk0` (NintendoSDK_movie) and `sdk`. A profile of SwitchUNative's own: neither Peanuts Native nor Banana Native has one for this title.
 
-**Status (current): bring-up.** The shader split reads every shader; not yet run on a device.
+**Status (current): boots and plays on Android.** On an AYN Odin 3 it reaches the title screen, the Telltale account prompt, and the opening of Episode 1 (the title cards and the first 3D scene), at 60 fps at the game's own pacing and 121 fps with display pacing at 120, on Qualcomm's driver. Turnip is not tried yet.
+
+## Tested on
+
+AYN Odin 3: Snapdragon 8 Elite (Adreno 830), 16 GB, Android 15, its 120 Hz panel mode, Qualcomm 800.72 (Driver Build 3967b80d3b). Base game 1.0.0 in every run.
+
+| Run | What was played | Frame rate | Memory (the overlay's GAME) |
+|---|---|---|---|
+| The game's own pacing (interval 1 on the host's 60 Hz tick) | title, a new game, the opening cards and the first scene (about 3 min) | 60.7 fps; GPU 0.6 to 5 ms a frame | 1.6 GB |
+| Display pacing, `DM_PRESENT_HZ=120`, `DM_FPS_LIMIT=120` | title, the Telltale account prompt, the opening cards (about 1.5 min) | 121 fps (8.2 ms frames, 1 % low 114 to 117); GPU 0.6 to 4 ms | 1.5 GB |
+
+## Frame rate
+
+The game presents at interval 1 on a window the host runs at a fixed 60 Hz, so at its own pacing it holds 60 fps. `main` has no frame limiter or frame step that the host writes (the log says `present cap 60 fps not applied`). The game steps by measured time: `main` reads the system tick every frame, and Telltale's `DbgSetFixedTimeStep` (a Lua function) is a debug switch. Screenshots taken every 5 s from pressing A on the title screen show the opening's title cards on the same timeline at 60 and at 120: the paragraphs of the Fabletown card appear 10 s and then 5 s apart in both runs. So the profile uses display pacing (`present_interval display`, `fps_limit 60`, `fps_limit_max 120`), and the frame rate menu offers every cap from 20 to 120 (120 only on a 120 Hz display). Game speed in a scene with free movement and in the choice timers is not measured yet.
 
 ## Builds
 
@@ -43,7 +56,7 @@ From the survey, before any rewrite:
 
 ## Open
 
-- First boot on a device.
+- A full episode; Turnip; game speed at 120 in free movement and in timed choices.
 - Update 1.0.1 (v65536).
 - Memory layout: the survey's guess, not measured.
 - Real vertex and pixel pairs from the pack's program table.

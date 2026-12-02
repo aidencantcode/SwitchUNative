@@ -23,6 +23,14 @@ modules	main subsdk0 sdk
 romfs_marker	Fables_nx_base_Shaders.ttarch2
 zip_store	.ttarch2:.mp4
 
+# ---- Graphics ----
+# SWITCHU: display pacing (method A), every cap from 20 to 120. The game steps by measured time (main reads the system tick each frame; Telltale's
+# SWITCHU: DbgSetFixedTimeStep is a debug switch): on an AYN Odin 3 (Qualcomm 800.72) its own interval 1 renders 60.7 fps, and display pacing at
+# SWITCHU: 120 renders 121 fps with the opening's title cards on the same timeline as at 60 (2026-12-02).
+present_interval	display
+fps_limit	60
+fps_limit_max	120
+
 # ---- Memory ----
 # The NPDM declares no system resource, so the game has no virtual address memory: it sets a heap of at most the pool − 64 MB (survey's guess).
 mem_reserve	0x100000000
