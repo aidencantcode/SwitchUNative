@@ -394,6 +394,8 @@ final class Prefs {
     /** Whether this game's frame limit only paces the presents (game.tsv fps_limit_present): the cap screens add PRESENT_ONLY_NOTE */
     static boolean presentOnly(String titleId) { Profile p = Profile.of(titleId); return p != null && p.presentOnly && !p.hasFpsVariant(); }   // PEANUTS: !hasFpsVariant: a variant fixes the speed (FPS_VARIANT_NOTE)
     // PEANUTS: Warn about game speed when only presentation is paced.
+    /** SWITCHU: the profile's warning for caps above 60 (game.tsv fps_high_note), when the game offers one (FrameRateCaps.paceMax), else null */
+    static String highNote(String titleId) { Profile p = Profile.of(titleId); return p != null && !p.fpsHighNote.isEmpty() && limited(titleId) && FrameRateCaps.paceMax(p) > 60 ? p.fpsHighNote : null; }
     static final String PRESENT_ONLY_NOTE = "Experimental for this game. Changing the frame rate may change game speed or cause bugs.";
     // PEANUTS begin: a frame rate that starts another version of the game (Profile.fpsVariant: Animal Crossing: New Horizons' 60 fps, with tmouh's speed fix)
     static boolean fpsVariant(String titleId) { Profile p = Profile.of(titleId); return p != null && p.hasFpsVariant(); }
