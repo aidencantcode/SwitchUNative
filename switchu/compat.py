@@ -80,7 +80,8 @@ def build():
         t = tweaks.get(tid, ["", ""])
         games.append({"id": tid, "name": keys["name"], "status": "progress", "version": "", "fps": fps(keys), "display": False,
                       "by": ["SwitchUNative"] if t[0] == "SwitchUNative" else [], "since": "", "tweak": t[1] if len(t) > 1 else "",
-                      "ours": t[0] == "SwitchUNative", "notes": PEANUTS + "/blob/main/dm/games/%s/README.md" % tid, "companion": False})
+                      "ours": t[0] == "SwitchUNative", "notes": (OURS if t[0] == "SwitchUNative" else PEANUTS) + "/blob/main/dm/games/%s/README.md" % tid,
+                      "companion": False})
     games.sort(key=lambda x: (x["status"] != "playable", x["name"].lower()))
     return {"generated": datetime.date.today().isoformat(), "app": cat.get("app_version", ""), "games": games}
 

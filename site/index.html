@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwitchUNative · Switch games on Android, natively</title>
+<meta name="description" content="SwitchUNative plays Switch games on Android as native ports, in a console-style home made of glass. Built on Peanuts Native. You bring the games.">
+<meta property="og:title" content="SwitchUNative">
+<meta property="og:description" content="Switch games on Android, natively, in a home that feels like a console.">
+<meta property="og:image" content="media/home.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%237c7cff'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='800' font-size='26' fill='white' text-anchor='middle'%3ESU%3C/text%3E%3C/svg%3E">
+<!-- SwitchUNative's site. Written to _site/index.html by switchu/site.py, which fills the double-brace fields from the repository: edit here. -->
+<style>
+:root{--bg:#0b0c12;--bg2:#12131c;--text:#f2f3f8;--sub:#9aa0b5;--line:rgba(255,255,255,.09);--acc:#7c7cff;--acc2:#b9b4ff;--good:#4fd18b;--glass:rgba(22,24,34,.62)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{display:block;max-width:100%;height:auto}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+/* the glow behind the page: the accent, low and slow */
+.glow{position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(50% 40% at 15% 0%,rgba(124,124,255,.22),transparent 70%),
+  radial-gradient(40% 35% at 90% 30%,rgba(124,124,255,.10),transparent 70%)}
+
+/* nav */
+nav{position:sticky;top:14px;z-index:10;margin:14px auto 0;max-width:1180px;padding:0 24px}
+.bar{display:flex;align-items:center;gap:20px;padding:10px 12px 10px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line);
+  backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;letter-spacing:-.01em}
+.mark{width:34px;height:34px;border-radius:11px;background:var(--acc);display:grid;place-items:center;font-size:13px;font-weight:900;color:#fff}
+.bar .links{display:flex;gap:4px;margin-left:auto}
+.bar .links a{text-decoration:none;color:var(--sub);font-weight:600;font-size:15px;padding:8px 14px;border-radius:999px}
+.bar .links a:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:999px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);transition:transform .2s,background .2s}
+.btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.09)}
+.btn.primary{background:var(--acc);border-color:transparent;color:#fff}
+.btn.primary:hover{background:#8d8dff}
+.bar .btn{padding:9px 18px}
+
+/* hero */
+.hero{padding:72px 0 40px;text-align:center}
+.hero h1{font-size:clamp(38px,6vw,68px);line-height:1.04;letter-spacing:-.035em;margin:0 auto;max-width:900px;font-weight:850}
+.hero h1 span{color:var(--acc2)}
+.hero p{color:var(--sub);font-size:19px;max-width:680px;margin:22px auto 0}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:32px}
+.small{color:var(--sub);font-size:14px;margin-top:14px}
+.shot{margin:56px auto 0;border-radius:22px;overflow:hidden;border:1px solid var(--line);box-shadow:0 40px 120px rgba(0,0,0,.55),0 0 0 8px rgba(255,255,255,.03)}
+
+/* numbers */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin:64px 0 0;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--line)}
+.num{background:var(--bg2);padding:22px 24px}
+.num b{display:block;font-size:34px;letter-spacing:-.02em}
+.num span{color:var(--sub);font-size:14px}
+
+/* sections */
+section{padding:96px 0 0}
+.kicker{color:var(--acc2);font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+h2{font-size:clamp(30px,4vw,44px);letter-spacing:-.03em;line-height:1.1;margin:10px 0 14px;font-weight:820}
+.lead{color:var(--sub);font-size:18px;max-width:640px;margin:0}
+.split{display:grid;grid-template-columns:1fr 1.35fr;gap:56px;align-items:center}
+.split.rev{grid-template-columns:1.35fr 1fr}
+.split.rev .txt{order:2}
+.pic{border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 24px 70px rgba(0,0,0,.5)}
+ul.points{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
+ul.points li{padding-left:22px;position:relative;color:#d7d9e4}
+ul.points li:before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;border-radius:3px;background:var(--acc)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:34px}
+
+/* games */
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;margin-top:34px}
+.game{display:flex;gap:16px;padding:16px;border-radius:20px;background:var(--bg2);border:1px solid var(--line);text-decoration:none;transition:border-color .2s,transform .2s}
+.game:hover{border-color:rgba(124,124,255,.5);transform:translateY(-2px)}
+.game .ic{width:72px;height:72px;flex:none;border-radius:16px;background:#2a2c44 center/cover;display:grid;place-items:center;font-size:28px;font-weight:850;color:var(--acc2)}
+.game h3{margin:0;font-size:16.5px;letter-spacing:-.01em}
+.game p{margin:6px 0 0;color:var(--sub);font-size:14px;line-height:1.45}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;margin:8px 6px 0 0;border:1px solid var(--line);color:var(--sub)}
+.pill.good{color:var(--good);border-color:rgba(79,209,139,.35)}
+.pill.acc{color:var(--acc2);border-color:rgba(124,124,255,.4)}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
+.step{padding:26px;border-radius:20px;background:var(--bg2);border:1px solid var(--line)}
+.step i{font-style:normal;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:rgba(124,124,255,.15);color:var(--acc2);font-weight:800}
+.step h3{margin:16px 0 6px;font-size:18px}
+.step p{margin:0;color:var(--sub);font-size:15px}
+
+.announce{display:block;text-align:center;font-size:14px;font-weight:600;padding:9px 16px;background:rgba(124,124,255,.14);border-bottom:1px solid var(--line);text-decoration:none;color:#dcdcff}
+.announce b{color:#fff}
+.announce:hover{background:rgba(124,124,255,.2)}
+.ver{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:var(--acc2);padding:6px 14px;border-radius:999px;border:1px solid rgba(124,124,255,.35);background:rgba(124,124,255,.08);margin-bottom:22px}
+.ver i{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good)}
+.strip{margin:70px 0 0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.strip .row{display:flex;gap:16px;width:max-content;animation:slide 60s linear infinite}
+.strip .row+.row{margin-top:16px;animation-direction:reverse;animation-duration:70s}
+.strip:hover .row{animation-play-state:paused}
+.strip .t{width:112px;height:112px;border-radius:24px;background:#1c1e2a center/cover;border:1px solid var(--line);flex:none}
+@keyframes slide{to{transform:translateX(-50%)}}
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:34px}
+.faq details{border-radius:18px;background:var(--bg2);border:1px solid var(--line);padding:18px 22px}
+.faq summary{cursor:pointer;font-weight:700;font-size:16.5px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:"+";color:var(--acc2);font-weight:800;font-size:20px;line-height:1}
+.faq details[open] summary:after{content:"–"}
+.faq p{color:var(--sub);margin:12px 0 0;font-size:15px}
+.closing{margin-top:110px;padding:64px 32px;text-align:center;border-radius:28px;border:1px solid var(--line);
+  background:radial-gradient(60% 120% at 50% 0%,rgba(124,124,255,.28),transparent 70%),var(--bg2)}
+.closing h2{margin:0}
+.closing p{color:var(--sub);font-size:18px;margin:12px 0 0}
+footer .col b{display:block;color:var(--text);margin-bottom:10px}
+footer .col a{display:block;text-decoration:none;color:var(--sub);margin:6px 0}
+footer .col a:hover{color:var(--text)}
+footer .legal{margin-top:34px;font-size:13px}
+footer{margin:110px 0 0;padding:40px 0 60px;border-top:1px solid var(--line);color:var(--sub);font-size:14px}
+footer .cols{display:flex;gap:40px;flex-wrap:wrap;justify-content:space-between}
+footer a{color:var(--text)}
+@media (max-width:860px){
+  .split,.split.rev{grid-template-columns:1fr;gap:28px}.split.rev .txt{order:0}
+  .nums{grid-template-columns:1fr 1fr}.steps,.pair,.faq{grid-template-columns:1fr}.bar .links{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<a class="announce" href="{{RELEASE}}"><b>SwitchUNative {{APP}}</b> is out: Metroid Prime 4: Beyond plays at 60 fps, and the whole look is glass now →</a>
+
+<nav style="top:14px">
+  <div class="bar">
+    <a class="brand" href="#"><span class="mark">SU</span>SwitchUNative</a>
+    <div class="links">
+      <a href="#home">Home</a>
+      <a href="#store">Store</a>
+      <a href="#games">Games</a>
+      <a href="compat/">Compatibility</a>
+      <a href="{{REPO}}">GitHub</a>
+    </div>
+    <a class="btn primary" href="{{RELEASE}}">Download</a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div class="hero">
+    <div class="ver"><i></i>Version {{APP}} · {{PLAYABLE}} games play</div>
+    <h1>Switch games on Android,<br><span>natively.</span></h1>
+    <p>Each game is rebuilt from your own copy into a native Android port, and runs straight on your phone's CPU and GPU. No emulator. A home that feels like a console, made of glass.</p>
+    <div class="cta">
+      <a class="btn primary" href="{{RELEASE}}">Download SwitchUNative {{APP}}</a>
+      <a class="btn" href="{{REPO}}/blob/main/CHANGELOG.md">What's new</a>
+    </div>
+    <div class="small">Android APK · built on <a href="https://github.com/igawa6/peanuts-native">Peanuts Native</a> {{APP}} · you bring the games, keys and firmware</div>
+    <img class="shot" src="media/home.jpg" alt="SwitchUNative's Home: Metroid Prime 4: Beyond selected, its art across the top, the games in glass frames and the dock in glass" width="1600" height="900">
+  </div>
+
+  <div class="nums">
+    <div class="num"><b>{{PLAYABLE}}</b><span>games play</span></div>
+    <div class="num"><b>{{OURS}}</b><span>added by SwitchUNative</span></div>
+    <div class="num"><b>120 fps</b><span>where the game allows it</span></div>
+    <div class="num"><b>0</b><span>emulators involved</span></div>
+  </div>
+
+  <div class="strip" aria-label="Games that play">
+{{STRIP}}
+  </div>
+
+  <section id="home">
+    <div class="split">
+      <div class="txt">
+        <div class="kicker">Home</div>
+        <h2>A home screen, not a file list.</h2>
+        <p class="lead">Your games on a shelf under their own art, with the pad's buttons where you expect them.</p>
+        <ul class="points">
+          <li>The selected game's hero art and logo across the top, its tile in a frame of glass.</li>
+          <li>A glass dock: the Store, Studio, your builds, <b>+</b> to add a game, Settings.</li>
+          <li>A tells it to play, X opens its store page, Y its menu. Built for a controller first.</li>
+        </ul>
+      </div>
+      <img class="pic" src="media/home-shelf.jpg" alt="Home with another game selected" loading="lazy" width="1600" height="900">
+    </div>
+  </section>
+
+  <section>
+    <div class="split rev">
+      <div class="txt">
+        <div class="kicker">Glass</div>
+        <h2>Real glass that bends the light.</h2>
+        <p class="lead">Every panel bends what is behind its edges and splits the colours at its rim, like a lens. It isn't a blur with a tint.</p>
+        <ul class="points">
+          <li>Glass, a light tint, or solid colour: your choice, everywhere.</li>
+          <li>Roughness from clear to matte, refraction, edge light, rainbow edges.</li>
+          <li>The selection highlight is a ring of glass in your colours.</li>
+        </ul>
+      </div>
+      <img class="pic" src="media/game-menu.jpg" alt="A game's menu in glass over its art" loading="lazy" width="1600" height="900">
+    </div>
+  </section>
+
+  <section id="store">
+    <div class="kicker">Store</div>
+    <h2>Every game has a page.</h2>
+    <p class="lead">Description, screenshots, hero art and logo for each game, found on their own by title ID. You can swap any icon, hero or logo for one from SteamGridDB or a picture of your own.</p>
+    <div class="pair">
+      <img class="pic" src="media/store.jpg" alt="The Store's Featured page" loading="lazy" width="1600" height="900">
+      <img class="pic" src="media/store-page.jpg" alt="Metroid Prime 4: Beyond's store page" loading="lazy" width="1600" height="900">
+    </div>
+  </section>
+
+  <section>
+    <div class="kicker">Adding a game</div>
+    <h2>Pick the files. That's it.</h2>
+    <div class="steps">
+      <div class="step"><i>1</i><h3>Choose your files</h3><p>The game, its update and its DLC, as NSP, NSZ, XCI, XCZ or .nup. SwitchUNative reads what each one is.</p></div>
+      <div class="step"><i>2</i><h3>Check the version</h3><p>It shows your files' version beside the version that was tested, and warns in red when they differ. You can still build anyway.</p></div>
+      <div class="step"><i>3</i><h3>Watch it build</h3><p>A ring fills round the game's tile and its art comes up from black and white to full colour. When it's done, a chime.</p></div>
+    </div>
+  </section>
+
+  <section id="games">
+    <div class="kicker">Games</div>
+    <h2>Games SwitchUNative added.</h2>
+    <p class="lead">On top of everything Peanuts Native plays, these profiles are SwitchUNative's own: readers for their archives, frame rate work and fixes.</p>
+    <div class="games">
+{{OURS_CARDS}}
+    </div>
+    <div class="cta" style="justify-content:flex-start"><a class="btn" href="compat/">All {{TOTAL}} games and how each one plays</a></div>
+  </section>
+
+  <section>
+    <div class="split">
+      <div class="txt">
+        <div class="kicker">Metroid Prime 4: Beyond</div>
+        <h2>A locked 60 on an Odin 3.</h2>
+        <p class="lead">248,405 shaders, every effect drawn, its saves loading. A five-instruction patch of the game's own code fixed a crash in its loads.</p>
+      </div>
+      <img class="pic" src="media/metroid-title-60fps.jpg" alt="Metroid Prime 4: Beyond's title screen at 61 fps" loading="lazy" width="1600" height="900">
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="kicker">Questions</div>
+    <h2>Good to know.</h2>
+    <div class="faq">
+      <details><summary>Is it an emulator?</summary><p>No. Each game's own code is rewritten once into a native Android port and runs straight on your phone's CPU, its graphics translated to Vulkan. That is why a game needs a profile made for it first.</p></details>
+      <details><summary>Does it come with games?</summary><p>No, and it never will. You bring the games, their updates and DLC, the keys and the firmware, from your own console. SwitchUNative ships none of them.</p></details>
+      <details><summary>What do I need?</summary><p>An Android 13 or newer handheld or phone with a recent Snapdragon is best: it is built and tested on an AYN Odin 3. Glass needs Android 13; older versions get the tint look.</p></details>
+      <details><summary>How is it related to Peanuts Native?</summary><p>SwitchUNative is Peanuts Native with its own home, store, installer and games on top, and is named after the Peanuts version it is built on. Who made each game profile is credited on the compatibility page.</p></details>
+      <details><summary>Why is the first start of a game slow?</summary><p>The first start prepares the game's shaders for your graphics driver, once. It keeps its progress if you stop, and later starts begin at once. "Play anyway" starts straight away and compiles as it goes.</p></details>
+      <details><summary>Can it run at 120 fps?</summary><p>Where the game measures time rather than counting frames, yes: The Wolf Among Us, Disco Elysium and Little Nightmares III go up to 120 on a 120 Hz screen. Others stay at their own rate so they don't run fast.</p></details>
+    </div>
+  </section>
+
+  <div class="closing">
+    <h2>Ready to play?</h2>
+    <p>Download the APK, add your first game with the + on the dock.</p>
+    <div class="cta">
+      <a class="btn primary" href="{{RELEASE}}">Download SwitchUNative {{APP}}</a>
+      <a class="btn" href="compat/">Compatibility</a>
+    </div>
+  </div>
+
+  <footer>
+    <div class="cols">
+      <div class="col" style="max-width:340px">
+        <a class="brand" href="#" style="display:flex;color:var(--text)"><span class="mark">SU</span>SwitchUNative</a>
+        <p>Switch games on Android, natively, in a home that feels like a console.</p>
+      </div>
+      <div class="col"><b>Get it</b><a href="{{RELEASE}}">Download</a><a href="{{REPO}}/blob/main/CHANGELOG.md">Changelog</a><a href="{{REPO}}/releases">All releases</a></div>
+      <div class="col"><b>Games</b><a href="compat/">Compatibility</a><a href="#games">Added by SwitchUNative</a><a href="#faq">Questions</a></div>
+      <div class="col"><b>Project</b><a href="{{REPO}}">Source on GitHub</a><a href="https://github.com/igawa6/peanuts-native">Peanuts Native</a><a href="https://github.com/ybouane/liquidglass">liquidglass</a></div>
+    </div>
+    <div class="legal">Not affiliated with Nintendo. SwitchUNative ships no games, keys or firmware. Game art from Nlib (TitleDB). Updated {{UPDATED}}.</div>
+  </footer>
+</main>
+</body>
+</html>
