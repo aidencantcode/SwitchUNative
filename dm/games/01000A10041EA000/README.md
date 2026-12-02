@@ -4,8 +4,14 @@ Bethesda's open-world role-playing game on its Creation Engine (as Skyrim Specia
 Update v327680 is a whole snapshot of the game (12.4 GiB, 189 files): the base game is not needed beside it. A profile of SwitchUNative's own: neither
 Peanuts Native nor Banana Native has one for this title.
 
-**Status (current): not run on a device yet.** The profile, the shader split and the frame rate rows are made; the pack and the first run on an AYN Odin 3
-come next.
+**Status (current): bring-up (2026-12-03).** On an AYN Odin 3 (Turnip) it starts, prepares its 3,064 programs, maps its memory, runs its audio and
+presents frames, but the picture is a band of uninitialised image data, and two vertex shaders it asks for are not in the library
+(`c654c9273c80debb`, `8f865c34471ac9d7`; likely two of `main`'s three control sections the split found no code area for).
+
+- **Fixed:** the game called `_Exit` in its first second with the survey's 4.38 GB alias region: its allocator takes 2 GB address regions one after another
+  (`malloc` at `main+0xacf078`, then `_Exit` → `ExitProcess`, which returns on the host, → `nn::diag` abort at `sdk+0x8da18`). A 50 GB alias region
+  (`mem_alias 0xC80000000`, `mem_reserve 0xCA8000000`, as The Witcher 3's) lets it go on.
+- **Next:** the two missing vertex shaders, then what draws the band.
 
 ## Builds
 
