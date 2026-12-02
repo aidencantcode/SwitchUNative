@@ -35,7 +35,7 @@ shader_groups	/Worlds/=worlds /Preload/=preload /UI/=ui
 shader_note	Metroid Prime 4: Beyond shaders
 
 # ---- Movies ----
-# SWITCHU: as Metroid Prime Remastered (same engine and movie player): its H.264 movies reorder by one picture on Qualcomm's decoder. Not checked on this game yet
+# SWITCHU: as Metroid Prime Remastered (same engine and movie player): its H.264 movies reorder by one picture on Qualcomm's decoder. Checked on an Odin 3: its movies play cleanly
 avc_reorder	1
 # ---- Graphics ----
 # SWITCHU: display pacing, every cap from 20 to 120 (60 by default, the Switch 1 version's rate). Not measured on the phone yet (2026-12-02)

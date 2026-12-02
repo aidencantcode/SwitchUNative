@@ -9,7 +9,9 @@ Everything Peanuts Native changed is in its own release notes.
 ### New games
 - **Assassin's Creed The Rebel Collection** (Black Flag and Rogue): a new profile, and a reader for AnvilNext's `.forge` archives so all 147,601 of its
   shaders split. Up to 120 fps. Not run on a device yet.
-- **Metroid Prime 4: Beyond**: a new profile (Retro's engine, as Metroid Prime Remastered), 248,405 shaders. Up to 120 fps. Not run on a device yet.
+- **Metroid Prime 4: Beyond**: a new profile (Retro's engine, as Metroid Prime Remastered), 248,405 shaders. Boots and plays its opening cinematic
+  at 60 fps on an AYN Odin 3; gameplay not checked yet. Up to 120 fps. The NVN layer gains `nvnTextureBuilderGetSwizzle` (from Banana Native), which
+  the game calls.
 - **Disco Elysium - The Final Cut**: boots to its menu, up to 120 fps.
 - **Little Nightmares III**: boots to its title screen, up to 120 fps.
 - **The Wolf Among Us Remastered** and **80's OVERDRIVE**, as before; up to 120 fps for The Wolf Among Us.
