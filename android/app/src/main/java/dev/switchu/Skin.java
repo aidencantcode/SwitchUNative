@@ -55,7 +55,7 @@ final class Skin {
 
     private static int fill(Role r) {
         switch (r) {
-            case PAGE: return Su.alpha(Su.Pal.BG, 0x00);
+            case PAGE: return Su.alpha(Su.Pal.BG, 0x55);
             case CARD: return Su.Pal.light ? 0xB8FFFFFF : 0xB0242733;
             case RIM: return Su.Pal.light ? 0x66FFFFFF : 0x26FFFFFF;
             case TINT: return Su.alpha(Su.Pal.ACC1, 0x2A);
@@ -102,6 +102,7 @@ final class Skin {
     static void restyle(Context c) { table(c); done.clear(); }
 
     private static void walk(View v, boolean onAccent) {
+        if (v.isFocusable() && !(v instanceof android.widget.EditText)) v.setTag(R.id.su_target, Boolean.TRUE);   // one highlight for Peanuts' controls too (Halo; PadFocus skips them)
         boolean acc = skinBackground(v) || onAccent;
         if (v instanceof TextView) text((TextView) v, acc);
         if (v instanceof ImageView) image((ImageView) v, acc);
@@ -134,12 +135,34 @@ final class Skin {
     /** The view's background in SwitchU's colours; true when it is the accent (text on it then reads in the accent's ink) */
     private static boolean skinBackground(View v) {
         Drawable d = v.getBackground();
-        if (d == null) return false;
+        if (d == null || d instanceof GlassDrawable) return false;
+        if (glassCard(v, d)) return false;
         Role r = skin(d, v);
         return r == Role.ACCENT_FILL || r == Role.GOOD;
     }
 
+    /** A card of Peanuts' (bn_card, plain or under a ripple) becomes liquid glass; true when it did */
+    private static boolean glassCard(View v, Drawable d) {
+        Drawable shape = d instanceof RippleDrawable && ((RippleDrawable) d).getNumberOfLayers() > 0 ? ((RippleDrawable) d).getDrawable(0) : d;
+        if (!(shape instanceof GradientDrawable)) return false;
+        GradientDrawable g = (GradientDrawable) shape;
+        ColorStateList cs = g.getColor();
+        if (cs == null || FILL.get(cs.getDefaultColor()) != Role.CARD) return false;
+        float[] radii = null;
+        try { radii = g.getCornerRadii(); } catch (Throwable ignored) {}
+        if (radii == null) radii = GlassDrawable.radii(g.getCornerRadius());
+        GlassDrawable glass = new GlassDrawable(v, radii);
+        if (d instanceof RippleDrawable) {
+            GradientDrawable mask = new GradientDrawable();
+            mask.setColor(0xFF000000);
+            mask.setCornerRadii(radii);
+            v.setBackground(new RippleDrawable(ColorStateList.valueOf(Su.alpha(Su.Pal.ACC1, 0x40)), glass, mask));
+        } else v.setBackground(glass);
+        return true;
+    }
+
     private static Role skin(Drawable d, View v) {
+        if (d instanceof GlassDrawable) return null;
         if (d instanceof RippleDrawable) {
             RippleDrawable rd = (RippleDrawable) d;
             if (!done.containsKey(rd)) { rd.setColor(ColorStateList.valueOf(Su.alpha(Su.Pal.ACC1, 0x40))); done.put(rd, true); }
@@ -164,15 +187,14 @@ final class Skin {
         if (d instanceof GradientDrawable) {
             GradientDrawable gd = (GradientDrawable) d;
             Object mark = done.get(gd);
-            if (mark instanceof Boolean) return gd.getColors() != null && gd.getColor() == null ? Role.ACCENT_FILL : null;
+            if (mark instanceof Boolean) return gd.getColor() != null && gd.getColor().getDefaultColor() == Su.Pal.ACC1 ? Role.ACCENT_FILL : null;
             ColorStateList cs = gd.getColor();
             if (cs == null) return null;
             Role r = FILL.get(cs.getDefaultColor());
             if (r == null) return null;
             gd.mutate();
             if (r == Role.ACCENT_FILL) {
-                gd.setOrientation(GradientDrawable.Orientation.TL_BR);
-                gd.setColors(Su.Pal.grad());
+                gd.setColor(Su.Pal.ACC1);   // solid: the design has no gradients
             } else {
                 gd.setColor(fill(r));
                 if (r == Role.CARD) gd.setStroke(Su.dp(v.getContext(), 1), fill(Role.RIM));

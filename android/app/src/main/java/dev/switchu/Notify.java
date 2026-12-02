@@ -30,13 +30,18 @@ import java.util.ArrayDeque;
 public final class Notify {
     private Notify() {}
 
-    private static final class Item { String title, sub, image; int icon; }
+    private static final class Item { String title, sub, image; int icon; boolean rainbow; }
     private static final ArrayDeque<Item> queue = new ArrayDeque<>();
     private static boolean showing;
 
     public static void show(Activity a, String title, String sub, int iconRes) { Item i = new Item(); i.title = title; i.sub = sub; i.icon = iconRes; add(a, i); }
 
     /** With a picture (a URL or a file path): a game's icon */
+    /** A finished install: always the rainbow round the screen's edge (unless notifications are off) */
+    public static void celebrate(Activity a, String title, String sub, String image) { Item i = new Item(); i.title = title; i.sub = sub; i.image = image; i.rainbow = true; add(a, i); }
+
+    public static void celebrate(Activity a, String title, String sub, int iconRes) { Item i = new Item(); i.title = title; i.sub = sub; i.icon = iconRes; i.rainbow = true; add(a, i); }
+
     public static void show(Activity a, String title, String sub, String image) { Item i = new Item(); i.title = title; i.sub = sub; i.image = image; add(a, i); }
 
     private static TextView hintView;
@@ -81,8 +86,9 @@ public final class Notify {
         long ms = Su.prefs(c).getInt("notify_secs", 4) * 1000L;
 
         EdgeGlow edge = null;
-        if (!"off".equals(glow)) {
-            int[] cols = "rainbow".equals(glow) ? new int[] { 0xFFFF5C6C, 0xFFFFB443, 0xFFFFF35C, 0xFF34C77B, 0xFF35B6FF, 0xFF8B7CFF, 0xFFFF5C6C } : Su.Pal.loop();
+        if (it.rainbow) { ms = Math.max(ms, 5000); Su.chime(c); }   // the rainbow comes with a chime
+        if (!"off".equals(glow) || it.rainbow) {
+            int[] cols = "rainbow".equals(glow) || it.rainbow ? Su.RAINBOW : Su.Pal.loop();
             edge = new EdgeGlow(c, cols);
             decor.addView(edge, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }

@@ -103,9 +103,9 @@ final class Studio extends Kit.Page implements Shell.Restylable {
             boolean on = key.equals(section);
             LinearLayout r = Su.row(a);
             r.setPadding(Su.dp(a, 12), Su.dp(a, 11), Su.dp(a, 12), Su.dp(a, 11));
-            r.setBackground(on ? Su.accent(Su.dp(a, 18)) : Su.round(0, Su.dp(a, 18)));
-            r.addView(Su.icon(a, ICONS[i], on ? Su.Pal.onAccent() : Su.Pal.TEXT, 21));
-            TextView t = Su.text(a, SECTIONS[i][1], 14.5f, on ? Su.Pal.onAccent() : Su.Pal.TEXT, Su.BOLD);
+            r.setBackground(on ? Su.tonal(Su.dp(a, 18)) : Su.round(0, Su.dp(a, 18)));
+            r.addView(Su.icon(a, ICONS[i], on ? Su.Pal.accentInk() : Su.Pal.TEXT, 21));
+            TextView t = Su.text(a, SECTIONS[i][1], 14.5f, on ? Su.Pal.accentInk() : Su.Pal.TEXT, Su.BOLD);
             t.setPadding(Su.dp(a, 12), 0, 0, 0);
             r.addView(t);
             r.setOnClickListener(v -> { if (!key.equals(section)) { section = key; Su.tick(v); sideItems(); fill(); scroll.scrollTo(0, 0); } });
@@ -300,6 +300,44 @@ final class Studio extends Kit.Page implements Shell.Restylable {
             hs.addView(r);
             k.addView(hs);
         }
+
+        // the controller's highlight: its own colour (or the accent's, a turning gradient, the rainbow), thickness and glow
+        Glass h = card();
+        h.addView(Kit.section(a, "Selection highlight"));
+        h.addView(label("Colour"));
+        String mode = sp().getString("hl_mode", "accent");
+        h.addView(choices(new String[] { "accent", "gradient", "rainbow", "custom" }, new String[] { "Accent", "Gradient", "Rainbow", "Your colour" }, mode, v -> {
+            sp().edit().putString("hl_mode", v).apply();
+            if ("custom".equals(v) && !sp().contains("hl_color")) sp().edit().putInt("hl_color", Su.Pal.ACC1).apply();
+            Shell.restyle();
+        }));
+        if ("custom".equals(mode)) {
+            HorizontalScrollView hs = new HorizontalScrollView(a);
+            hs.setHorizontalScrollBarEnabled(false);
+            LinearLayout r = Su.row(a);
+            r.setPadding(Su.dp(a, 10), Su.dp(a, 6), Su.dp(a, 10), Su.dp(a, 10));
+            int now = sp().getInt("hl_color", Su.Pal.ACC1);
+            for (int col : SWATCHES) {
+                View d = new View(a);
+                d.setBackground(Su.round(col, Su.dp(a, 17), col == now ? Su.Pal.TEXT : Su.Pal.DIV, Su.dp(a, col == now ? 3 : 1)));
+                d.setOnClickListener(v -> { sp().edit().putInt("hl_color", col).apply(); Shell.restyle(); });
+                Su.pressable(d);
+                Kit.focusable(d);
+                LinearLayout.LayoutParams lp = Su.ll(Su.dp(a, 34), Su.dp(a, 34)); lp.rightMargin = Su.dp(a, 10);
+                r.addView(d, lp);
+            }
+            r.addView(Kit.chip(a, "Custom…", false, () -> Shell.push(new Wheel(a, "hl_color", now))));
+            hs.addView(r);
+            h.addView(hs);
+        }
+        h.addView(label("Thickness"));
+        h.addView(choices(new String[] { "2", "3", "5", "7" }, new String[] { "Thin", "Normal", "Thick", "Extra" }, String.valueOf(sp().getInt("hl_width", 3)), v -> {
+            sp().edit().putInt("hl_width", Integer.parseInt(v)).apply(); Shell.restyle();
+        }));
+        h.addView(label("Glow"));
+        h.addView(choices(new String[] { "0", "1", "2" }, new String[] { "Off", "Soft", "Strong" }, String.valueOf(sp().getInt("hl_glow", 1)), v -> {
+            sp().edit().putInt("hl_glow", Integer.parseInt(v)).apply(); Shell.restyle();
+        }));
         Glass f = card();
         boolean hasFont = new File(Su.dir(a), "font.ttf").isFile();
         f.addView(Kit.line(a, R.drawable.pi_labels, "Font", hasFont ? "Your font (a .ttf or .otf)" : "The system's. Pick a .ttf or .otf file of your own", null, () -> Shell.pick("font/ttf,font/otf,application/x-font-ttf,application/octet-stream", false, uris -> Su.IO.execute(() -> {
@@ -325,7 +363,9 @@ final class Studio extends Kit.Page implements Shell.Restylable {
             g.addView(Su.title(act, "Pick a colour", 20));
             View preview = new View(act);
             WheelView w = new WheelView(act);
+            wheel = w;
             Runnable upd = () -> preview.setBackground(Su.round(Color.HSVToColor(new float[] { h, s, v }), Su.dp(act, 14)));
+            update = upd;
             w.onPick = (hh, ss) -> { h = hh; s = ss; upd.run(); };
             w.h = h; w.s = s;
             LinearLayout.LayoutParams wl = Su.ll(Su.dp(act, 220), Su.dp(act, 220)); wl.topMargin = Su.dp(act, 12);
@@ -335,9 +375,37 @@ final class Studio extends Kit.Page implements Shell.Restylable {
             LinearLayout r = Su.row(act);
             r.addView(preview, Su.ll(Su.dp(act, 48), Su.dp(act, 48)));
             r.addView(Su.space(act, 14, 1));
-            r.addView(Kit.pill(act, "Use it", R.drawable.pi_check, true, () -> { sp().edit().putInt(key, Color.HSVToColor(new float[] { h, s, v })).putString("theme_key", "custom").apply(); Shell.pop(); Shell.restyle(); }));
+            View use = Kit.pill(act, "Use it", R.drawable.pi_check, true, () -> { sp().edit().putInt(key, Color.HSVToColor(new float[] { h, s, v })).putString("theme_key", "custom").apply(); Shell.pop(); Shell.restyle(); });
+            r.addView(use);
             g.addView(r);
+            g.addView(Kit.hints(act, "\u2190\u2192", "Hue", null, "\u2191\u2193", "Colour", null, "L R", "Brightness", null, "A", "Use it", null), Su.ll(Su.WRAP, Su.WRAP));
             addView(g, Su.fl(Su.WRAP, Su.WRAP, Gravity.CENTER));
+            first = use;
+        }
+
+        private WheelView wheel;
+        private Runnable update;
+        private View first;
+
+        @Override View first() { return first; }
+
+        /** A controller turns the wheel: left and right the hue, up and down how much colour, L and R the brightness; A uses it */
+        @Override boolean key(android.view.KeyEvent e) {
+            int k = e.getKeyCode();
+            boolean down = e.getAction() == android.view.KeyEvent.ACTION_DOWN;
+            float step = e.getRepeatCount() > 4 ? 3f : 1f;
+            switch (k) {
+                case android.view.KeyEvent.KEYCODE_DPAD_LEFT: if (down) h = (h + 360 - 4 * step) % 360; break;
+                case android.view.KeyEvent.KEYCODE_DPAD_RIGHT: if (down) h = (h + 4 * step) % 360; break;
+                case android.view.KeyEvent.KEYCODE_DPAD_UP: if (down) s = Math.min(1f, s + 0.03f * step); break;
+                case android.view.KeyEvent.KEYCODE_DPAD_DOWN: if (down) s = Math.max(0f, s - 0.03f * step); break;
+                case android.view.KeyEvent.KEYCODE_BUTTON_L1: if (down) v = Math.max(0.1f, v - 0.05f); break;
+                case android.view.KeyEvent.KEYCODE_BUTTON_R1: if (down) v = Math.min(1f, v + 0.05f); break;
+                default: return false;
+            }
+            if (wheel != null) { wheel.h = h; wheel.s = s; wheel.invalidate(); }
+            if (update != null) update.run();
+            return true;
         }
     }
 
@@ -387,12 +455,15 @@ final class Studio extends Kit.Page implements Shell.Restylable {
     }
 
     private void glass() {
-        head("Glass", "Liquid glass sees and bends what is behind it (Android 13 and newer). Lite is a frosted look; Off, plain cards.");
+        head("Glass", "Every panel, bar and card of SwitchU, and Peanuts' pages in its look. Glass bends what is behind its edges (Android 13 and newer); Tint is a light frosted colour, cheaper; Solid, plain cards in your colours.");
         Glass k = card();
         k.addView(label("Material"));
-        k.addView(choices(new String[] { "full", "lite", "off" }, new String[] { "Liquid glass", "Lite", "Off" }, Glass.mode(a), v -> set("glass", v)));
-        k.addView(label("Strength"));
-        k.addView(choices(new String[] { "soft", "normal", "strong" }, new String[] { "Soft", "Normal", "Strong" }, sp().getString("glass_strength", "normal"), v -> set("glass_strength", v)));
+        k.addView(choices(new String[] { "full", "lite", "off" }, new String[] { "Glass", "Tint", "Solid colour" }, Glass.mode(a), v -> set("glass", v)));
+        if ("full".equals(Glass.mode(a))) {
+            k.addView(Kit.slider(a, "Roughness", 0, 100, sp().getInt("glass_rough", 0), v -> v == 0 ? "Clear" : v < 35 ? v + "  ·  light frost" : v < 70 ? v + "  ·  frosted" : v + "  ·  matte", v -> { set("glass_rough", v); Glass.Look.load(a); }));
+            k.addView(Kit.slider(a, "Refraction", 0, 100, sp().getInt("glass_refr", 60), v -> v == 0 ? "Flat" : String.valueOf(v), v -> { set("glass_refr", v); Glass.Look.load(a); }));
+            k.addView(Kit.slider(a, "Colour fringes", 0, 100, sp().getInt("glass_chroma", 40), v -> v == 0 ? "Off" : String.valueOf(v), v -> { set("glass_chroma", v); Glass.Look.load(a); }));
+        }
     }
 
     private void notifications() {

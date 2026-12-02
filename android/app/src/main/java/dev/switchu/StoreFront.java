@@ -90,9 +90,9 @@ final class StoreFront extends Kit.Page implements Shell.Restylable {
             boolean on = key.equals(section);
             LinearLayout r = Su.row(a);
             r.setPadding(Su.dp(a, 12), Su.dp(a, 12), Su.dp(a, 12), Su.dp(a, 12));
-            r.setBackground(on ? Su.accent(Su.dp(a, 18)) : Su.round(0, Su.dp(a, 18)));
-            r.addView(Su.icon(a, icons[i], on ? Su.Pal.onAccent() : Su.Pal.TEXT, 22));
-            TextView t = Su.text(a, items[i][1], 15, on ? Su.Pal.onAccent() : Su.Pal.TEXT, Su.BOLD);
+            r.setBackground(on ? Su.tonal(Su.dp(a, 18)) : Su.round(0, Su.dp(a, 18)));
+            r.addView(Su.icon(a, icons[i], on ? Su.Pal.accentInk() : Su.Pal.TEXT, 22));
+            TextView t = Su.text(a, items[i][1], 15, on ? Su.Pal.accentInk() : Su.Pal.TEXT, Su.BOLD);
             t.setPadding(Su.dp(a, 12), 0, 0, 0);
             r.addView(t);
             r.setOnClickListener(v -> { if (!key.equals(section)) { section = key; Su.tick(v); sideItems(); fill(); } });

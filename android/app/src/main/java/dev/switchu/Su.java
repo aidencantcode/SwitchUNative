@@ -52,6 +52,39 @@ public final class Su {
 
     public static SharedPreferences prefs(Context c) { return c.getSharedPreferences("switchu", Context.MODE_PRIVATE); }
 
+    /** A short bright chime, four rising notes with a soft tail, made on the spot (no sound file); the media volume, quiet with notifications off */
+    public static void chime(Context c) {
+        if (c != null && !prefs(c).getBoolean("notify_on", true)) return;
+        IO.execute(() -> {
+            try {
+                int rate = 44100, each = rate * 7 / 100;
+                float[] notes = { 1046.5f, 1318.5f, 1568f, 2093f };
+                int len = each * notes.length + rate * 7 / 10;
+                float[] mix = new float[len];
+                for (int n = 0; n < notes.length; n++) {
+                    int start = n * each;
+                    for (int i = 0; start + i < len; i++) {
+                        double t = i / (double) rate, env = Math.exp(-t * 6.0) * Math.min(1.0, t * 300.0);
+                        mix[start + i] += (float) ((Math.sin(2 * Math.PI * notes[n] * t) * 0.7 + Math.sin(2 * Math.PI * notes[n] * 2.01 * t) * 0.18) * env);
+                    }
+                }
+                short[] pcm = new short[len];
+                for (int i = 0; i < len; i++) pcm[i] = (short) Math.max(-32767, Math.min(32767, mix[i] * 6500));
+                android.media.AudioTrack tr = new android.media.AudioTrack.Builder()
+                        .setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                        .setAudioFormat(new android.media.AudioFormat.Builder().setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate).setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).build())
+                        .setBufferSizeInBytes(pcm.length * 2).setTransferMode(android.media.AudioTrack.MODE_STATIC).build();
+                tr.write(pcm, 0, pcm.length);
+                tr.play();
+                Thread.sleep(len * 1000L / rate + 150);
+                tr.release();
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    /** The rainbow: install progress rings and the finished install's edge glow (closed: the last colour is the first) */
+    public static final int[] RAINBOW = { 0xFFFF5C6C, 0xFFFFB443, 0xFFFFF35C, 0xFF34C77B, 0xFF35B6FF, 0xFF8B7CFF, 0xFFFF5CD6, 0xFFFF5C6C };
+
     public static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
     public static int alpha(int color, int a) { return (color & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24); }
@@ -86,6 +119,9 @@ public final class Su {
 
         public static int[] grad() { return new int[] { ACC1, ACC2 }; }
         public static int[] loop() { return new int[] { ACC1, ACC2, mix(ACC2, 0xFFFFFFFF, 0.5f), ACC2, ACC1 }; }
+        /** Words in the accent on a tonal fill or the page: a little darker in light mode, lighter in dark, so they read */
+        public static int accentInk() { return light ? mix(ACC1, 0xFF000000, 0.28f) : mix(ACC1, 0xFFFFFFFF, 0.3f); }
+
         /** Text on the accent: black on a light accent, white on a dark one */
         public static int onAccent() { return luma(ACC1) > 0.62f ? 0xFF15161C : 0xFFFFFFFF; }
     }
@@ -94,7 +130,7 @@ public final class Su {
 
     // ---- Fonts ----
 
-    public static Typeface TITLE = Typeface.create("sans-serif-black", Typeface.NORMAL);
+    public static Typeface TITLE = Typeface.create("sans-serif", Typeface.BOLD);
     public static Typeface BODY = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     public static Typeface BOLD = Typeface.create("sans-serif", Typeface.BOLD);
 
@@ -104,7 +140,7 @@ public final class Su {
         if (f.isFile()) {
             try { Typeface t = Typeface.createFromFile(f); TITLE = Typeface.create(t, Typeface.BOLD); BOLD = TITLE; BODY = t; return; } catch (Throwable ignored) {}
         }
-        TITLE = Typeface.create("sans-serif-black", Typeface.NORMAL);
+        TITLE = Typeface.create("sans-serif", Typeface.BOLD);   // two weights in all: bold for titles and labels, medium for the rest
         BODY = Typeface.create("sans-serif-medium", Typeface.NORMAL);
         BOLD = Typeface.create("sans-serif", Typeface.BOLD);
     }
@@ -126,11 +162,11 @@ public final class Su {
         return g;
     }
 
-    public static GradientDrawable accent(float radiusPx) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, Pal.grad());
-        g.setCornerRadius(radiusPx);
-        return g;
-    }
+    /** The accent as a solid fill: the one primary action of a screen, a selected dock item, a letter tile */
+    public static GradientDrawable accent(float radiusPx) { return round(Pal.ACC1, radiusPx); }
+
+    /** A selected chip or sidebar entry: the accent, faint, under accent-coloured words (Pal.accentInk) */
+    public static GradientDrawable tonal(float radiusPx) { return round(alpha(Pal.ACC1, Pal.light ? 0x2E : 0x3A), radiusPx); }
 
     public static void clipRound(View v, float radiusPx) {
         v.setOutlineProvider(new ViewOutlineProvider() {
@@ -151,12 +187,15 @@ public final class Su {
     public static TextView text(Context c, CharSequence s, float sp, int color, Typeface tf) {
         TextView t = new TextView(c);
         t.setText(s);
-        t.setTextSize(sp);
+        t.setTextSize(scale(sp));
         t.setTextColor(color);
         t.setTypeface(tf);
         t.setIncludeFontPadding(false);
         return t;
     }
+
+    /** The type scale, four sizes: 12 captions and tags, 15 body and rows, 18 headings, 26 page titles; any size asked for takes the nearest */
+    public static float scale(float sp) { return sp <= 13f ? 12f : sp <= 16.5f ? 15f : sp <= 21f ? 18f : 26f; }
 
     public static TextView title(Context c, CharSequence s, float sp) { TextView t = text(c, s, sp, Pal.TEXT, TITLE); t.setLetterSpacing(-0.01f); return t; }
     public static TextView body(Context c, CharSequence s, float sp) { TextView t = text(c, s, sp, Pal.SUB, BODY); t.setLineSpacing(0, 1.2f); return t; }

@@ -64,9 +64,26 @@ final class Kit {
         return t;
     }
 
+    /** Hints as plain words beside their buttons, no surface (Home, over its scrim) */
+    static Glass bareHints(Context c, Object... pairs) {
+        Glass g = hints(c, "none", pairs);
+        g.setPadding(0, 0, 0, 0);
+        for (int i = 0; i < g.getChildCount(); i++) {
+            LinearLayout one = (LinearLayout) g.getChildAt(i);
+            TextView w = (TextView) one.getChildAt(1);
+            w.setTextColor(0xFFFFFFFF);
+            w.setShadowLayer(Su.dp(c, 6), 0, Su.dp(c, 1), 0x99000000);
+            w.setTextSize(15);
+            w.setPadding(Su.dp(c, 8), 0, Su.dp(c, i + 1 < g.getChildCount() ? 22 : 0), 0);
+        }
+        return g;
+    }
+
     /** A glass pill of "glyph + word" hints, a tap runs the first one */
-    static Glass hints(Context c, Object... pairs) {
-        Glass g = new Glass(c).reading();
+    static Glass hints(Context c, Object... pairs) { return hints(c, null, pairs); }
+
+    private static Glass hints(Context c, String glassMode, Object[] pairs) {
+        Glass g = new Glass(c, glassMode).reading();
         g.radius(22);
         g.setOrientation(LinearLayout.HORIZONTAL);
         g.setGravity(Gravity.CENTER_VERTICAL);
@@ -107,10 +124,10 @@ final class Kit {
     }
 
     static TextView chip(Context c, String text, boolean on, Runnable onClick) {
-        TextView t = Su.text(c, text, 13, on ? Su.Pal.onAccent() : Su.Pal.TEXT, Su.BOLD);
+        TextView t = Su.text(c, text, 13, on ? Su.Pal.accentInk() : Su.Pal.TEXT, Su.BOLD);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(Su.dp(c, 14), Su.dp(c, 8), Su.dp(c, 14), Su.dp(c, 8));
-        t.setBackground(on ? Su.accent(Su.dp(c, 18)) : Su.round(Su.Pal.light ? 0x99FFFFFF : 0x26FFFFFF, Su.dp(c, 18), Su.Pal.DIV, Su.dp(c, 1)));
+        t.setPadding(Su.dp(c, 16), Su.dp(c, 8), Su.dp(c, 16), Su.dp(c, 8));
+        t.setBackground(on ? Su.round(Su.alpha(Su.Pal.ACC1, Su.Pal.light ? 0x2E : 0x3A), Su.dp(c, 18), Su.alpha(Su.Pal.ACC1, 0x99), Su.dp(c, 1)) : Su.round(Su.Pal.light ? 0x99FFFFFF : 0x26FFFFFF, Su.dp(c, 18), Su.Pal.DIV, Su.dp(c, 1)));
         if (onClick != null) { t.setOnClickListener(v -> { Su.tick(v); onClick.run(); }); Su.pressable(t); focusable(t); }
         return t;
     }
@@ -221,6 +238,8 @@ final class Kit {
             @Override public void onStartTrackingTouch(SeekBar b) {}
             @Override public void onStopTrackingTouch(SeekBar b) {}
         });
+        s.setFocusable(true);
+        focusable(s);   // the controller's highlight; left and right move it
         col.addView(s, Su.ll(Su.MATCH, Su.WRAP));
         return col;
     }

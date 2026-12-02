@@ -41,6 +41,7 @@ final class Installer extends Kit.Page implements Shell.Restylable {
     private final List<Pick> dlcs = new ArrayList<>();
     private String note;
     private boolean reading;
+    private boolean confirming;   // the Build anyway question is showing
     private LinearLayout left;
     private FrameLayout right;
     private View firstView, installButton;
@@ -48,7 +49,7 @@ final class Installer extends Kit.Page implements Shell.Restylable {
 
     /** One title in a picked file, as the importer's probe reads it */
     static final class Pick {
-        File file; String tid, app, kind, name, publisher; long version, size;
+        File file; String tid, app, kind, name, publisher, display; long version, size;   // display: the NACP's version words ("1.0.3"), "" when unknown
         String what() { return file.getName(); }
     }
 
@@ -129,7 +130,7 @@ final class Installer extends Kit.Page implements Shell.Restylable {
         left.addView(Su.space(c, 1, 10));
 
         left.addView(slot(R.drawable.pi_game, "Game", base == null ? "The game itself: an NSP, NSZ, XCI, XCZ or .nup" : base.name + "  ·  " + base.what(), base != null, () -> base = null));
-        left.addView(slot(R.drawable.pi_update, "Update", update == null ? "Optional. The newest one you have" : "v" + display(update.version) + "  ·  " + update.what(), update != null, () -> update = null));
+        left.addView(slot(R.drawable.pi_update, "Update", update == null ? "Optional. The newest one you have" : words(update.version, update.display) + "  ·  " + update.what(), update != null, () -> update = null));
         String dl = dlcs.isEmpty() ? "Optional. As many as you have" : dlcs.size() == 1 ? "1 add-on  ·  " + dlcs.get(0).what() : dlcs.size() + " add-ons";
         left.addView(slot(R.drawable.pi_dlc, "DLC", dl, !dlcs.isEmpty(), dlcs::clear));
         View where = slot(R.drawable.pi_folder_games, "Install to", new File(Folders.games(a), base == null ? "<Game Name>" : Folders.safeName(nameOf(base), base.tid)).getPath(), false, null);
@@ -139,22 +140,45 @@ final class Installer extends Kit.Page implements Shell.Restylable {
         }));
         left.addView(where);
 
-        String st = status();
+        Fit fit = reading ? null : fit();
+        String st = status(fit);
         if (st != null) {
-            boolean ok = ready();
+            boolean ok = ready() && (fit == null || fit.head == null);
             TextView t = Kit.tag(c, st, ok ? Su.Pal.GOOD : reading ? Su.Pal.ACC1 : Su.Pal.WARN);
             LinearLayout.LayoutParams lp = Su.ll(Su.WRAP, Su.WRAP);
             lp.topMargin = Su.dp(c, 12);
             left.addView(t, lp);
         }
-        TextView go = Kit.pill(c, "Install", R.drawable.pi_download, true, this::install);
-        go.setTextSize(17);
-        go.setAlpha(ready() ? 1f : 0.45f);
-        LinearLayout.LayoutParams gl = Su.ll(Su.MATCH, Su.dp(c, 56));
-        gl.topMargin = Su.dp(c, 14);
-        left.addView(go, gl);
+        if (fit != null) left.addView(fitCard(fit));
+        boolean risky = fit != null && fit.head != null;
+        TextView go;
+        if (confirming && risky && fit.anyway) {
+            left.addView(askCard());
+            go = Kit.pill(c, "Build anyway", R.drawable.pi_warning, true, () -> start(true));
+            go.setBackground(Su.round(Su.Pal.BAD, Su.dp(c, 24)));
+            go.setTextColor(0xFFFFFFFF);
+            tintIcon(go, 0xFFFFFFFF);
+            LinearLayout two = Su.row(c);
+            LinearLayout.LayoutParams tl = Su.ll(Su.MATCH, Su.dp(c, 56));
+            tl.topMargin = Su.dp(c, 12);
+            two.addView(go, Su.ll(0, Su.MATCH, 1));
+            two.addView(Su.space(c, 10, 1));
+            TextView no = Kit.pill(c, "Cancel", 0, false, () -> { confirming = false; fill(); });
+            two.addView(no, Su.ll(0, Su.MATCH, 1));
+            left.addView(two, tl);
+            firstView = no;   // the safe answer first
+        } else {
+            boolean blocked = risky && !fit.anyway;
+            go = Kit.pill(c, risky ? (blocked ? "Cannot install this release" : "Build anyway…") : "Install", risky ? R.drawable.pi_warning : R.drawable.pi_download, !risky, this::install);
+            if (risky && !blocked) { go.setBackground(Su.round(Su.alpha(Su.Pal.BAD, 0x33), Su.dp(c, 24), Su.Pal.BAD, Su.dp(c, 2))); go.setTextColor(Su.Pal.TEXT); tintIcon(go, Su.Pal.BAD); }
+            go.setTextSize(17);
+            go.setAlpha(ready() && !blocked ? 1f : 0.45f);
+            LinearLayout.LayoutParams gl = Su.ll(Su.MATCH, Su.dp(c, 56));
+            gl.topMargin = Su.dp(c, 14);
+            left.addView(go, gl);
+            if (ready() && !blocked) firstView = go;
+        }
         installButton = go;
-        if (ready()) firstView = go;
         left.addView(Kit.hints(c, "A", "Choose", null, "Y", "Clear", null, "B", "Back", (Runnable) Shell::pop), hintsLp(c));
     }
 
@@ -181,7 +205,7 @@ final class Installer extends Kit.Page implements Shell.Restylable {
             TextView x = Su.text(c, "✕", 14, Su.Pal.SUB, Su.BOLD);
             x.setGravity(Gravity.CENTER);
             x.setBackground(Su.round(Su.Pal.light ? 0x14000000 : 0x1FFFFFFF, Su.dp(c, 15)));
-            x.setOnClickListener(w -> { Su.tick(w); clear.run(); fill(); preview(); });
+            x.setOnClickListener(w -> { Su.tick(w); clear.run(); confirming = false; fill(); preview(); });
             r.addView(x, Su.ll(Su.dp(c, 30), Su.dp(c, 30)));
         }
         r.setOnClickListener(w -> choose());
@@ -199,7 +223,7 @@ final class Installer extends Kit.Page implements Shell.Restylable {
         if (k == KeyEvent.KEYCODE_BUTTON_Y) {   // clears the file of the row the controller is on
             if (e.getAction() == KeyEvent.ACTION_UP) {
                 View f = a.getCurrentFocus();
-                if (f != null && f.getTag() instanceof Runnable) { ((Runnable) f.getTag()).run(); Su.tick(f); fill(); preview(); }
+                if (f != null && f.getTag() instanceof Runnable) { ((Runnable) f.getTag()).run(); Su.tick(f); confirming = false; fill(); preview(); }
             }
             return true;
         }
@@ -209,19 +233,124 @@ final class Installer extends Kit.Page implements Shell.Restylable {
 
     private static String display(long v) { return String.valueOf(v); }   // as Peanuts says an update: v65536
 
+    /** "1.0.3  ·  v196608", or "v196608" when the version has no words */
+    static String words(long v, String display) { return (display != null && !display.isEmpty() ? display + "  ·  " : "") + "v" + display(v); }
+
+    private static void tintIcon(TextView t, int color) { for (android.graphics.drawable.Drawable d : t.getCompoundDrawables()) if (d != null) d.setTint(color); }
+
+    /** The picked files against the builds the profile was tested with */
+    static final class Fit {
+        String head;          // "VERSION MISMATCH", "UPDATE NEEDED", "REGION MISMATCH"; null: the files are a tested build
+        String have, need;    // the two rows: what the files are, what SwitchUNative was tested with
+        String tip;           // what fixes it
+        boolean anyway;       // Build anyway can try it (a version the profile does not list); a region mismatch has no profile to build with
+    }
+
+    private Fit fit() {
+        if (base == null) return null;
+        Fit f = new Fit();
+        if (!supported()) {
+            String other = Folders.sameGameElsewhere(base.tid, base.name);
+            if (other == null) return null;   // a game with no profile at all: the status says so
+            f.head = "REGION MISMATCH";
+            f.have = base.tid + (base.display == null || base.display.isEmpty() ? "" : "  ·  " + base.display);
+            f.need = other + "  (" + Folders.profileName(other) + ")";
+            f.tip = "This release's title ID has no profile, so it cannot be built. Use the release with " + other + ".";
+            return f;
+        }
+        java.util.Map<Long, String> b = Library.suBuilds(base.tid);
+        if (b.isEmpty()) return null;
+        Pick cur = update != null ? update : base;
+        f.have = words(cur.version, cur.display);
+        List<String> tested = new ArrayList<>();
+        long newest = -1;
+        for (java.util.Map.Entry<Long, String> e : b.entrySet()) { tested.add(words(e.getKey(), e.getValue())); newest = Math.max(newest, e.getKey()); }
+        f.need = String.join("   or   ", tested);
+        if (b.containsKey(cur.version)) return f;   // a tested build: the card says so in green
+        f.anyway = true;
+        if (update == null) {
+            f.head = "UPDATE NEEDED";
+            f.tip = "Add update " + words(newest, b.get(newest)) + ", or build the base game anyway.";
+        } else {
+            f.head = cur.version > newest ? "VERSION MISMATCH  ·  NEWER UPDATE" : "VERSION MISMATCH  ·  OLDER UPDATE";
+            f.tip = b.containsKey(base.version) ? "Clear the update (Y) to build the tested base game, or build this one anyway." : "Pick update " + words(newest, b.get(newest)) + ", or build this one anyway.";
+        }
+        return f;
+    }
+
+    /** The version card: red with both versions when they differ, a quiet green one when they match */
+    private View fitCard(Fit f) {
+        Context c = a;
+        boolean bad = f.head != null;
+        LinearLayout card = Su.col(c);
+        card.setPadding(Su.dp(c, 16), Su.dp(c, 14), Su.dp(c, 16), Su.dp(c, 14));
+        card.setBackground(Su.round(Su.alpha(bad ? Su.Pal.BAD : Su.Pal.GOOD, bad ? 0x2A : 0x1C), Su.dp(c, 20), Su.alpha(bad ? Su.Pal.BAD : Su.Pal.GOOD, bad ? 0xCC : 0x66), Su.dp(c, bad ? 2 : 1)));
+        if (bad) {
+            LinearLayout h = Su.row(c);
+            h.addView(Su.icon(c, R.drawable.pi_warning, Su.Pal.BAD, 18), Su.ll(Su.dp(c, 18), Su.dp(c, 18)));
+            TextView ht = Su.text(c, f.head, 15, Su.Pal.BAD, Su.TITLE);
+            ht.setLetterSpacing(0.06f);
+            ht.setPadding(Su.dp(c, 8), 0, 0, 0);
+            h.addView(ht);
+            card.addView(h);
+            card.addView(Su.space(c, 1, 10));
+        }
+        card.addView(versionRow("Your files", f.have, bad ? Su.Pal.BAD : Su.Pal.GOOD));
+        card.addView(versionRow(bad ? "Tested with" : "Tested", f.need, bad ? Su.Pal.GOOD : Su.Pal.SUB));
+        if (bad && f.tip != null) {
+            TextView tip = Su.body(c, f.tip, 13);
+            tip.setPadding(0, Su.dp(c, 10), 0, 0);
+            card.addView(tip);
+        }
+        LinearLayout.LayoutParams lp = Su.ll(Su.MATCH, Su.WRAP);
+        lp.topMargin = Su.dp(c, 12);
+        card.setLayoutParams(lp);
+        return card;
+    }
+
+    private View versionRow(String label, String value, int dot) {
+        Context c = a;
+        LinearLayout r = Su.row(c);
+        r.setPadding(0, Su.dp(c, 3), 0, Su.dp(c, 3));
+        r.addView(Su.text(c, label, 13, Su.Pal.SUB, Su.BODY), Su.ll(Su.dp(c, 96), Su.WRAP));
+        TextView v = Su.text(c, "●  " + value, 15, Su.Pal.TEXT, Su.BOLD);
+        android.text.SpannableString sp = new android.text.SpannableString(v.getText());
+        sp.setSpan(new android.text.style.ForegroundColorSpan(dot), 0, 1, 0);
+        v.setText(sp);
+        r.addView(Kit.ellipsize(v, 2), Su.ll(0, Su.WRAP, 1));
+        return r;
+    }
+
+    /** The Build anyway question, in the panel (a controller answers it without a dialog) */
+    private View askCard() {
+        Context c = a;
+        LinearLayout card = Su.col(c);
+        card.setPadding(Su.dp(c, 16), Su.dp(c, 14), Su.dp(c, 16), Su.dp(c, 14));
+        card.setBackground(Su.round(Su.alpha(Su.Pal.BAD, 0x40), Su.dp(c, 20)));
+        card.addView(Su.text(c, "Build an untested version?", 15, Su.Pal.TEXT, Su.TITLE));
+        TextView t = Su.body(c, "SwitchUNative was not tested with these files. The game may not start, may crash or may look wrong, and its first build reads every shader, so it takes longer.", 13);
+        t.setPadding(0, Su.dp(c, 6), 0, 0);
+        card.addView(t);
+        LinearLayout.LayoutParams lp = Su.ll(Su.MATCH, Su.WRAP);
+        lp.topMargin = Su.dp(c, 12);
+        card.setLayoutParams(lp);
+        return card;
+    }
+
     private String nameOf(Pick p) { String n = Folders.profileName(p.tid); return n != null ? n : p.name != null && !p.name.isEmpty() ? p.name : p.tid; }
 
     private boolean supported() { return base != null && Folders.profileName(base.tid) != null; }
 
     private boolean ready() { return base != null && !reading && supported() && keys() != null; }
 
-    private String status() {
+    private String status(Fit fit) {
         if (reading) return "Reading the files…";
         if (note != null) return note;
         if (keys() == null) return "Add your prod.keys first: Settings › Library › Keys";
         if (base == null) return null;
+        if (fit != null && fit.head != null) return null;   // the red card says it
         if (!supported()) return "SwitchUNative cannot play " + nameOf(base) + " yet";
-        return "Ready to install" + (update != null ? " with update v" + display(update.version) : "") + (dlcs.isEmpty() ? "" : " and " + dlcs.size() + " DLC");
+        return "Ready to install" + (dlcs.isEmpty() ? "" : "  ·  with " + dlcs.size() + " DLC");
     }
 
     private File keys() {
@@ -234,7 +363,7 @@ final class Installer extends Kit.Page implements Shell.Restylable {
     private void choose() {
         if (reading) return;
         Shell.pick("*/*", true, uris -> {
-            reading = true; note = null; fill();
+            reading = true; note = null; confirming = false; fill();
             Su.IO.execute(() -> {
                 List<Pick> got = new ArrayList<>();
                 List<String> bad = new ArrayList<>();
@@ -282,6 +411,7 @@ final class Installer extends Kit.Page implements Shell.Restylable {
                 p.version = o.optLong("version");
                 p.name = o.optString("name");
                 p.publisher = o.optString("publisher");
+                p.display = o.optString("display");
                 p.size = o.optLong("size");
                 out.add(p);
             }
@@ -318,10 +448,24 @@ final class Installer extends Kit.Page implements Shell.Restylable {
 
     private void install() {
         if (!ready()) { Su.tick(this); if (base == null) choose(); return; }
+        Fit fit = fit();
+        if (fit != null && fit.head != null) {
+            if (!fit.anyway) { Su.tick(this); return; }
+            confirming = true; fill();
+            if (firstView != null) firstView.requestFocus();
+            return;
+        }
+        start(false);
+    }
+
+    /** anyway: the player answered Build anyway (the pipeline's consent for a version the profile does not list) */
+    private void start(boolean anyway) {
+        if (!ready()) return;
+        confirming = false;
         String name = nameOf(base);
         BuildRequest r = new BuildRequest(base.tid, name, base.file, update == null ? null : update.file, filesOf(dlcs), Folders.games(a), null);
         Folders.useGames(a, Folders.games(a));
-        int id = Library.suInstall(a, r);
+        int id = Library.suInstall(a, r, anyway);
         if (id == 0) return;   // the pipeline said why, in its own dialog
         Art.Meta m = Art.meta(a, base.tid, name);
         Notify.show(a, "Installing " + name, "It builds in the background: follow it on Home or in Builds", Art.icon(a, m, false));

@@ -97,6 +97,8 @@ final class Home extends FrameLayout {
         addView(hero, Su.fl(Su.MATCH, Su.dp(c, cf.screenHeightDp * 0.64f), Gravity.TOP));
         hero.setVisibility(showHero ? VISIBLE : GONE);
 
+        Glass.Back.layer(hero);   // the glass on Home bends the hero art as well as the background
+
         column = Su.col(c);
         column.setClipChildren(false);
         addView(column, Su.fl(Su.MATCH, Su.MATCH, Gravity.TOP));
@@ -105,22 +107,21 @@ final class Home extends FrameLayout {
         FrameLayout top = new FrameLayout(c);
         top.setPadding(Su.dp(c, 18), Su.dp(c, 12), Su.dp(c, 18), 0);
         Glass me = new Glass(c);
-        me.radius(22);
+        me.radius(26);
         me.setOrientation(LinearLayout.HORIZONTAL);
         me.setGravity(Gravity.CENTER_VERTICAL);
-        me.setPadding(Su.dp(c, 6), Su.dp(c, 6), Su.dp(c, 16), Su.dp(c, 6));
-        TextView mark = Su.text(c, "SU", 12, 0xFFFFFFFF, Su.TITLE);
+        me.setPadding(Su.dp(c, 7), Su.dp(c, 7), Su.dp(c, 18), Su.dp(c, 7));
+        TextView mark = Su.text(c, "SU", 13, Su.Pal.onAccent(), Su.TITLE);
         mark.setGravity(Gravity.CENTER);
-        mark.setBackground(Su.accent(Su.dp(c, 16)));
-        me.addView(mark, Su.ll(Su.dp(c, 32), Su.dp(c, 32)));
+        mark.setBackground(Su.round(Su.Pal.ACC1, Su.dp(c, 19), 0xCCFFFFFF, Su.dp(c, 2)));
+        me.addView(mark, Su.ll(Su.dp(c, 38), Su.dp(c, 38)));
         LinearLayout who = Su.col(c);
-        who.setPadding(Su.dp(c, 10), 0, 0, 0);
-        who.addView(Su.text(c, "SwitchU", 14, Su.Pal.TEXT, Su.TITLE));
-        count = Su.text(c, "", 11, Su.Pal.SUB, Su.BOLD);
-        count.setPadding(0, Su.dp(c, 2), 0, 0);
+        who.setPadding(Su.dp(c, 12), 0, 0, 0);
+        who.addView(Su.text(c, "SwitchU", 15, Su.Pal.TEXT, Su.TITLE));
+        count = Su.text(c, "", 12, Su.Pal.SUB, Su.BOLD);
         who.addView(count);
         me.addView(who);
-        me.setOnClickListener(v -> { Su.press(v); Studio.open(a); });
+        me.setOnClickListener(v -> { Su.press(v); hello(v); });
         Su.pressable(me);
         top.addView(me, Su.fl(Su.WRAP, Su.WRAP, Gravity.START | Gravity.TOP));
         status = new Status(c);
@@ -139,20 +140,28 @@ final class Home extends FrameLayout {
 
         column.addView(new View(c), Su.ll(Su.MATCH, 0, 1));
 
+        Glass plate = new Glass(c);   // the games' own pane of glass, over the hero's lower part
+        plate.radius(34);
+        plate.setOrientation(LinearLayout.VERTICAL);
+        plate.setClipChildren(false);
+        plate.setClipToPadding(false);
+        plate.setPadding(0, Su.dp(c, 14), 0, Su.dp(c, 4));
         LinearLayout info = Su.col(c);
-        info.setPadding(Su.dp(c, 30), 0, Su.dp(c, 30), Su.dp(c, 2));
+        info.setPadding(Su.dp(c, 24), 0, Su.dp(c, 24), Su.dp(c, 2));
         name = Su.title(c, "", 26);
-        if (showHero) name.setTextColor(0xFFFFFFFF);   // over the art
-        name.setShadowLayer(Su.dp(c, 10), 0, Su.dp(c, 1), showHero ? 0xB0000000 : Su.Pal.light ? 0x66FFFFFF : 0xAA000000);
+        name.setTextColor(Su.Pal.TEXT);
         Kit.ellipsize(name, 1);
         info.addView(name);
         tags = Su.row(c);
-        tags.setPadding(0, Su.dp(c, 8), 0, 0);
+        tags.setPadding(0, Su.dp(c, 6), 0, 0);
         info.addView(tags);
-        column.addView(info, Su.ll(Su.MATCH, Su.WRAP));
+        plate.addView(info, Su.ll(Su.MATCH, Su.WRAP));
 
         shelf = new Shelf(c);
-        column.addView(shelf, Su.ll(Su.MATCH, Su.WRAP));
+        plate.addView(shelf, Su.ll(Su.MATCH, Su.WRAP));
+        LinearLayout.LayoutParams pl = Su.ll(Su.MATCH, Su.WRAP);
+        pl.leftMargin = pl.rightMargin = Su.dp(c, 16);
+        column.addView(plate, pl);
 
         empty = emptyCard();
         empty.setVisibility(GONE);
@@ -162,12 +171,18 @@ final class Home extends FrameLayout {
 
         FrameLayout bottom = new FrameLayout(c);
         bottom.setClipChildren(false);
-        bottom.setPadding(Su.dp(c, 16), Su.dp(c, 6), Su.dp(c, 16), Su.dp(c, 12));
-        bottom.addView(Kit.hints(c, "X", "Details", (Runnable) this::details), Su.fl(Su.WRAP, Su.WRAP, Gravity.START | Gravity.BOTTOM));
+        bottom.setPadding(Su.dp(c, 16), Su.dp(c, 10), Su.dp(c, 16), Su.dp(c, 12));
         dock = new Dock(c);
         bottom.addView(dock, Su.fl(Su.WRAP, Su.WRAP, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM));
+        bottom.addView(Kit.hints(c, "X", "Details", (Runnable) this::details), Su.fl(Su.WRAP, Su.WRAP, Gravity.START | Gravity.BOTTOM));
         bottom.addView(Kit.hints(c, "A", "Play", (Runnable) this::activate, "Y", "Menu", (Runnable) this::menu), Su.fl(Su.WRAP, Su.WRAP, Gravity.END | Gravity.BOTTOM));
         column.addView(bottom, Su.ll(Su.MATCH, Su.WRAP));
+    }
+
+    /** SwitchU's chip, tapped: the version, a chime and the rainbow round the screen */
+    private void hello(View from) {
+        Notify.celebrate(a, "SwitchUNative " + dev.nxnative.android.BuildConfig.VERSION_NAME, "Built on Peanuts Native", R.drawable.su_palette);
+        from.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90).withEndAction(() -> from.animate().scaleX(1f).scaleY(1f).setDuration(420).setInterpolator(Su.BOUNCE).start()).start();
     }
 
     private View emptyCard() {
@@ -237,14 +252,16 @@ final class Home extends FrameLayout {
         // what changed in front of the player: a build that ended, a game that came
         for (Library.SuGame g : now) {
             String was = states.get(g.titleId);
-            if (loadedOnce && was != null && !was.equals(g.state) && g.ready && !was.startsWith("Ready"))
-                Notify.show(a, g.name + " is ready", "Its build finished. Press A to play.", iconSrc(g));
+            if (loadedOnce && was != null && !was.equals(g.state) && g.ready && !was.startsWith("Ready")) {
+                Notify.celebrate(a, g.name + " is installed", "Ready to play. Press A to start.", iconSrc(g));
+                shelf.finished(g.titleId);
+            }
             else if (loadedOnce && was == null && !states.isEmpty()) Notify.show(a, "Added to your library", g.name, iconSrc(g));
             states.put(g.titleId, g.state);
         }
         loadedOnce = true;
         games = now;
-        count.setText(now.isEmpty() ? "No games yet" : now.size() == 1 ? "1 game" : now.size() + " games");
+        count.setText(now.isEmpty() ? "No games yet" : now.size() == 1 ? "1 game" : now.size() + " games");   // beside the mark, top left
         empty.setVisibility(now.isEmpty() ? VISIBLE : GONE);
         shelf.setVisibility(now.isEmpty() ? GONE : VISIBLE);
         if (structure) shelf.setGames(now, selId);
@@ -288,24 +305,42 @@ final class Home extends FrameLayout {
         name.setText(g.name);
         if (moved) { name.setAlpha(0f); name.setTranslationX(Su.dp(a, -10)); name.animate().alpha(1f).translationX(0).setDuration(380).setInterpolator(Su.SPRING).start(); }
         tags.removeAllViews();
-        int col = g.ready ? Su.Pal.GOOD : g.building ? Su.Pal.ACC1 : g.buildNeeded ? Su.Pal.WARN : Su.Pal.SUB;
-        tags.addView(Kit.tag(a, g.state, col));
-        if (g.used > 0) {
-            View t = Kit.tag(a, "Played " + DateUtils.getRelativeTimeSpanString(g.used, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS), Su.Pal.SUB);
-            LinearLayout.LayoutParams lp = Su.ll(Su.WRAP, Su.WRAP); lp.leftMargin = Su.dp(a, 8);
-            tags.addView(t, lp);
-        }
+        // one line of plain words: the state in its colour, then when it was played and who made it, quieter
+        int col = g.ready ? Su.Pal.GOOD : g.building ? Su.Pal.accentInk() : g.buildNeeded ? Su.Pal.WARN : Su.Pal.SUB;
         Art.Meta m = Art.meta(a, g.titleId, g.name);
-        if (m.publisher != null && !m.publisher.isEmpty()) {
-            LinearLayout.LayoutParams lp = Su.ll(Su.WRAP, Su.WRAP); lp.leftMargin = Su.dp(a, 8);
-            tags.addView(Kit.tag(a, m.publisher, Su.Pal.ACC2), lp);
-        }
+        StringBuilder rest = new StringBuilder();
+        if (g.used > 0) rest.append("   \u00b7   Played ").append(DateUtils.getRelativeTimeSpanString(g.used, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS));
+        if (m.publisher != null && !m.publisher.isEmpty()) rest.append("   \u00b7   ").append(m.publisher);
+        android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder(g.state);
+        line.setSpan(new android.text.style.ForegroundColorSpan(col), 0, line.length(), 0);
+        int at = line.length();
+        line.append(rest);
+        line.setSpan(new android.text.style.ForegroundColorSpan(Su.Pal.SUB), at, line.length(), 0);
+        TextView words = Su.text(a, "", 15, Su.Pal.TEXT, Su.BOLD);
+        words.setText(line);
+        tags.addView(Kit.ellipsize(words, 1));
         String id = g.titleId;
         removeCallbacks(heroLater);
         heroLater = () -> { if (id.equals(selId)) hero.set(Art.hero(a, m), Art.logo(a, m), iconSrc(g), g.name); };
+        hero.saturate(colour(g), moved);
         postDelayed(heroLater, moved ? 110 : 0);
     }
     private Runnable heroLater = () -> {};
+
+    /** How much colour a game's art shows: none until it is installed, rising with its build's progress, full once it is ready */
+    static float colour(Library.SuGame g) {
+        if (g == null || g.ready) return 1f;
+        if (g.building) return Math.max(0, g.percent) / 100f;
+        return 0f;
+    }
+
+    /** A filter that leaves this much of the picture's colour (0 grey, 1 as it is) */
+    static android.graphics.ColorFilter saturation(float s) {
+        if (s >= 0.995f) return null;
+        android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+        cm.setSaturation(Math.max(0f, s));
+        return new android.graphics.ColorMatrixColorFilter(cm);
+    }
 
     /** The game's name over the hero, unless its logo shows there */
     private void nameShown(boolean on) {
@@ -377,6 +412,26 @@ final class Home extends FrameLayout {
         private final TextView title;
         private String heroNow, logoNow;
         private ValueAnimator drift;
+        private float sat = 1f;
+        private ValueAnimator satAnim;
+
+        /** The art's colour (colour()), eased there; jump: a new game's art takes it at once */
+        void saturate(float to, boolean jump) {
+            if (satAnim != null) satAnim.cancel();
+            if (jump || Math.abs(to - sat) < 0.01f) { applySat(to); return; }
+            satAnim = ValueAnimator.ofFloat(sat, to);
+            satAnim.setDuration(1200);
+            satAnim.setInterpolator(Su.SOFT);
+            satAnim.addUpdateListener(x -> applySat((float) x.getAnimatedValue()));
+            satAnim.start();
+        }
+
+        private void applySat(float v) {
+            sat = v;
+            android.graphics.ColorFilter f = saturation(v);
+            for (ImageView i : art) i.setColorFilter(f);
+            logo.setColorFilter(f);
+        }
 
         Hero(Context c) {
             super(c);
@@ -428,13 +483,10 @@ final class Home extends FrameLayout {
             String key = (blurred ? "blur:" : "") + src;
             if (!key.equals(heroNow)) {
                 heroNow = key;
-                ImageView next = art[1 - front], prev = art[front];
-                next.setRenderEffect(blurred ? RenderEffect.createBlurEffect(Su.dp(a, 40), Su.dp(a, 40), Shader.TileMode.CLAMP) : null);
-                if (src == null) { next.setImageDrawable(new GradientDrawable(GradientDrawable.Orientation.TL_BR, Su.Pal.grad())); swap(next, prev); }
+                if (src == null) show(new GradientDrawable(GradientDrawable.Orientation.TL_BR, Su.Pal.grad()), blurred);
                 else Su.image(a, src, blurred ? 256 : 1600, b -> {
-                    if (!key.equals(heroNow)) return;
-                    if (b == null) next.setImageDrawable(new GradientDrawable(GradientDrawable.Orientation.TL_BR, Su.Pal.grad())); else next.setImageBitmap(b);
-                    swap(next, prev);
+                    if (!key.equals(heroNow)) return;   // moved on before it came: the newer picture shows instead
+                    show(b == null ? new GradientDrawable(GradientDrawable.Orientation.TL_BR, Su.Pal.grad()) : new android.graphics.drawable.BitmapDrawable(getResources(), b), blurred);
                 });
             }
             String lk = logoSrc + "|" + name;
@@ -462,13 +514,22 @@ final class Home extends FrameLayout {
             title.animate().alpha(1f).setDuration(420).start();
         }
 
-        private void swap(ImageView next, ImageView prev) {
-            front = 1 - front;
-            next.bringToFront();
-            for (int i = 0; i < getChildCount(); i++) if (getChildAt(i) != art[0] && getChildAt(i) != art[1]) getChildAt(i).bringToFront();
+        /**
+         * The picture into the layer behind, which then fades in over the other. The layers are chosen now, when the picture is here (not when the move
+         * started), and a fade's end clears the old layer only while it is still the one behind: moving faster than a fade never wipes the picture in front
+         */
+        private void show(android.graphics.drawable.Drawable d, boolean blurred) {
+            ImageView next = art[1 - front], prev = art[front];
+            next.animate().cancel();
+            prev.animate().cancel();
+            prev.setAlpha(1f);
+            next.setRenderEffect(blurred ? RenderEffect.createBlurEffect(Su.dp(a, 40), Su.dp(a, 40), Shader.TileMode.CLAMP) : null);
+            next.setImageDrawable(d);
+            front = 1 - front;   // dispatchDraw draws art[1 - front] (the old) under art[front] (this one)
             next.setAlpha(0f);
             next.setScaleX(1.12f); next.setScaleY(1.12f);
-            next.animate().alpha(1f).scaleX(1.07f).scaleY(1.07f).setDuration(520).setInterpolator(Su.SOFT).withEndAction(() -> prev.setImageDrawable(null)).start();
+            next.animate().alpha(1f).scaleX(1.07f).scaleY(1.07f).setDuration(Su.calm(a) ? 160 : 520).setInterpolator(Su.SOFT)
+                    .withEndAction(() -> { if (art[front] == next) prev.setImageDrawable(null); }).start();
         }
 
         void motion(boolean on) {
@@ -602,6 +663,8 @@ final class Home extends FrameLayout {
             requestLayout();
         }
 
+        void finished(String titleId) { for (Tile t : tiles) if (t.g.titleId.equals(titleId)) t.finished(); }
+
         void restate(List<Library.SuGame> list) { for (int i = 0; i < tiles.size() && i < list.size(); i++) tiles.get(i).state(list.get(i)); }
 
         void reloadArt() { for (Tile t : tiles) t.art(); }
@@ -660,28 +723,32 @@ final class Home extends FrameLayout {
         private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG), prog = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
         private final Matrix m = new Matrix();
-        private SweepGradient sweep;
+        private SweepGradient sweep, rainbow;
         private final long born = SystemClock.uptimeMillis();
+        private final android.graphics.Path border = new android.graphics.Path(), done = new android.graphics.Path();
+        private final android.graphics.PathMeasure pm = new android.graphics.PathMeasure();
+        private final Matrix spin = new Matrix();
+        private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), halo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float shown = -1f, sat = -1f, flash;   // the ring's drawn share (eased to the build's), the art's colour, the finished flash (1 → 0)
+        private ValueAnimator shownAnim, satAnim, flashAnim;
 
         Tile(Context c, Library.SuGame g) {
             super(c);
             this.g = g;
             setWillNotDraw(false);
             setClipChildren(false);
-            int frame = Su.dp(c, 5);
-            setPadding(frame, frame, frame, frame);
-            setBackground(Su.round(Su.Pal.TILE, Su.dp(c, 24)));
+            setBackground(Su.round(0xFF1B1D24, Su.dp(c, 22)));   // seen only while the art loads
             setElevation(Su.dp(c, 6));
             setOutlineAmbientShadowColor(Su.Pal.SHADOW);
             setOutlineSpotShadowColor(Su.Pal.SHADOW);
             letter = Su.text(c, g.name.isEmpty() ? "?" : g.name.substring(0, 1).toUpperCase(Locale.ROOT), 34, 0xFFFFFFFF, Su.TITLE);
             letter.setGravity(Gravity.CENTER);
-            letter.setBackground(Su.accent(Su.dp(c, 19)));
+            letter.setBackground(Su.accent(Su.dp(c, 22)));
             addView(letter, Su.fl(Su.MATCH, Su.MATCH, Gravity.CENTER));
             pic = new ImageView(c);
             pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
             addView(pic, Su.fl(Su.MATCH, Su.MATCH, Gravity.CENTER));
-            pic.post(() -> Su.clipRound(pic, Su.dp(c, 19)));
+            pic.post(() -> Su.clipRound(pic, Su.dp(c, 22)));
             mark = Su.text(c, "", 10, 0xFFFFFFFF, Su.BOLD);
             mark.setGravity(Gravity.CENTER);
             mark.setPadding(Su.dp(c, 7), Su.dp(c, 3), Su.dp(c, 7), Su.dp(c, 3));
@@ -714,7 +781,39 @@ final class Home extends FrameLayout {
             if (word == null) mark.setVisibility(GONE);
             else { mark.setVisibility(VISIBLE); mark.setText(word); mark.setBackground(Su.round(col, Su.dp(a, 10), 0xFFFFFFFF, Su.dp(a, 2))); }
             pic.setAlpha(g.supported ? 1f : 0.45f);
+            float want = g.building ? Math.max(0, g.percent) / 100f : g.ready ? 1f : 0f;
+            if (shown < 0) shown = want;
+            else if (Math.abs(want - shown) > 0.001f) {   // eased over about one poll, so the ring creeps instead of jumping
+                if (shownAnim != null) shownAnim.cancel();
+                shownAnim = ValueAnimator.ofFloat(shown, want);
+                shownAnim.setDuration(want < shown ? 300 : 1400);
+                shownAnim.setInterpolator(new android.view.animation.LinearInterpolator());
+                shownAnim.addUpdateListener(x -> { shown = (float) x.getAnimatedValue(); invalidate(); });
+                shownAnim.start();
+            }
+            float tint = colour(g);
+            if (sat < 0) applySat(tint);
+            else if (Math.abs(tint - sat) > 0.005f) {
+                if (satAnim != null) satAnim.cancel();
+                satAnim = ValueAnimator.ofFloat(sat, tint);
+                satAnim.setDuration(1400);
+                satAnim.setInterpolator(Su.SOFT);
+                satAnim.addUpdateListener(x -> applySat((float) x.getAnimatedValue()));
+                satAnim.start();
+            }
             invalidate();
+        }
+
+        private void applySat(float v) { sat = v; pic.setColorFilter(saturation(v)); letter.setAlpha(0.35f + 0.65f * v); }
+
+        /** Its build finished: the whole ring flashes in the rainbow, then fades */
+        void finished() {
+            if (flashAnim != null) flashAnim.cancel();
+            flashAnim = ValueAnimator.ofFloat(1f, 0f);
+            flashAnim.setDuration(2200);
+            flashAnim.setInterpolator(Su.SOFT);
+            flashAnim.addUpdateListener(x -> { flash = (float) x.getAnimatedValue(); invalidate(); });
+            flashAnim.start();
         }
 
         void focus(boolean on, boolean animate) {
@@ -729,36 +828,66 @@ final class Home extends FrameLayout {
             fa.start();
         }
 
-        @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); sweep = new SweepGradient(w / 2f, h / 2f, Su.Pal.loop(), null); }
+        @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+            super.onSizeChanged(w, h, ow, oh);
+            sweep = new SweepGradient(w / 2f, h / 2f, Su.Pal.loop(), null);
+            rainbow = new SweepGradient(w / 2f, h / 2f, Su.RAINBOW, null);
+            // the border the progress runs round: from the top's middle, clockwise, just outside the tile
+            float d = getResources().getDisplayMetrics().density, in = -6 * d, rad = 28 * d;
+            float l = in, t = in, rr = w - in, b = h - in;
+            border.reset();
+            border.moveTo(w / 2f, t);
+            border.lineTo(rr - rad, t); border.arcTo(rr - 2 * rad, t, rr, t + 2 * rad, -90, 90, false);
+            border.lineTo(rr, b - rad); border.arcTo(rr - 2 * rad, b - 2 * rad, rr, b, 0, 90, false);
+            border.lineTo(l + rad, b); border.arcTo(l, b - 2 * rad, l + 2 * rad, b, 90, 90, false);
+            border.lineTo(l, t + rad); border.arcTo(l, t, l + 2 * rad, t + 2 * rad, 180, 90, false);
+            border.close();
+            pm.setPath(border, false);
+        }
+
+        /** The share of the border, from the top's middle, in the turning rainbow, with its glow under it */
+        private void ringPart(Canvas c, float share, int alpha, float d) {
+            if (rainbow == null || share <= 0f) return;
+            done.reset();
+            float len = pm.getLength();
+            if (share >= 0.999f) done.addPath(border); else pm.getSegment(0, len * share, done, true);
+            spin.setRotate((SystemClock.uptimeMillis() / 12f) % 360f, getWidth() / 2f, getHeight() / 2f);
+            rainbow.setLocalMatrix(spin);
+            halo.setStyle(Paint.Style.STROKE);
+            halo.setStrokeCap(Paint.Cap.ROUND);
+            halo.setShader(rainbow);
+            halo.setStrokeWidth(9 * d);
+            halo.setMaskFilter(new BlurMaskFilter(9 * d, BlurMaskFilter.Blur.NORMAL));
+            halo.setAlpha(alpha / 2);
+            c.drawPath(done, halo);
+            prog.setShader(rainbow);
+            prog.setStrokeWidth(4.5f * d);
+            prog.setAlpha(alpha);
+            c.drawPath(done, prog);
+        }
 
         @Override public void draw(Canvas c) {
             float d = getResources().getDisplayMetrics().density;
+            boolean building = g.building;
             if (f > 0.01f && sweep != null) {
                 float in = -6 * d, rad = 28 * d;
                 r.set(in, in, getWidth() - in, getHeight() - in);
-                m.setRotate(Su.calm(a) ? 0 : (SystemClock.uptimeMillis() - born) / 3200f * 360f, getWidth() / 2f, getHeight() / 2f);
-                sweep.setLocalMatrix(m);
-                glow.setShader(sweep);
-                glow.setStrokeWidth(10 * d);
-                glow.setMaskFilter(new BlurMaskFilter(12 * d, BlurMaskFilter.Blur.NORMAL));
-                glow.setAlpha((int) (150 * f));
-                c.drawRoundRect(r, rad, rad, glow);
-                ring.setShader(sweep);
-                ring.setStrokeWidth(3.5f * d);
-                ring.setAlpha((int) (255 * f));
-                c.drawRoundRect(r, rad, rad, ring);
-                if (!Su.calm(a)) postInvalidateOnAnimation();
+                Halo.Look l = Halo.Look.now;   // Studio › Colours › Selection highlight, as the highlight everywhere else
+                l.paint(ring, glow, getWidth() / 2f, getHeight() / 2f, d, f);
+                if (glow.getAlpha() > 0) c.drawRoundRect(r, rad, rad, glow);
+                if (!building) c.drawRoundRect(r, rad, rad, ring);   // while it builds the progress ring is its border
+                if (l.turns()) postInvalidateOnAnimation();
             }
+            if (building) {   // the build's progress round the tile's border: a faint track, then the rainbow up to the share done
+                track.setStyle(Paint.Style.STROKE);
+                track.setStrokeWidth(4.5f * d);
+                track.setColor(Su.Pal.light ? 0x33000000 : 0x40FFFFFF);
+                c.drawPath(border, track);
+                ringPart(c, Math.max(0.015f, shown), 255, d);
+            }
+            if (flash > 0.01f) ringPart(c, 1f, (int) (255 * flash), d);
             super.draw(c);
-            if (g.building && g.percent >= 0) {   // the build's progress along the tile's bottom
-                float pad = 14 * d, y = getHeight() - 12 * d;
-                prog.setStrokeWidth(5 * d);
-                prog.setShader(null);
-                prog.setColor(0x66FFFFFF);
-                c.drawLine(pad, y, getWidth() - pad, y, prog);
-                prog.setShader(new LinearGradient(pad, 0, getWidth() - pad, 0, Su.Pal.grad(), null, Shader.TileMode.CLAMP));
-                c.drawLine(pad, y, pad + (getWidth() - 2 * pad) * g.percent / 100f, y, prog);
-            }
+            if (building || flash > 0.01f) postInvalidateOnAnimation();   // the rainbow turns
         }
     }
 
@@ -774,14 +903,14 @@ final class Home extends FrameLayout {
         private final LinearLayout holder;
 
         Dock(Context c) {
-            super(c);
-            radius(28);
+            super(c);   // a glass tray of round buttons
+            radius(34);
             setOrientation(VERTICAL);
             setGravity(Gravity.CENTER_HORIZONTAL);
             setClipChildren(false);
             label = Su.text(c, "", 12, Su.Pal.TEXT, Su.BOLD);
             holder = Su.row(c);
-            holder.setPadding(Su.dp(c, 8), Su.dp(c, 6), Su.dp(c, 8), Su.dp(c, 6));
+            holder.setPadding(Su.dp(c, 8), Su.dp(c, 7), Su.dp(c, 8), Su.dp(c, 7));
             holder.setClipChildren(false);
             holder.setClipToPadding(false);   // the selected item grows and lifts past the row's padding: never cut off
             addView(holder);
@@ -795,17 +924,20 @@ final class Home extends FrameLayout {
         private void add(int icon, String what, Runnable r) {
             Context c = getContext();
             FrameLayout b = new FrameLayout(c);
-            b.setBackground(Su.round(0, Su.dp(c, 22)));
+            b.setBackground(idle(c));
             b.addView(Su.icon(c, icon, Su.Pal.TEXT, 24), Su.fl(Su.dp(c, 24), Su.dp(c, 24), Gravity.CENTER));
             b.setContentDescription(what);
             int i = items.size();
             b.setOnClickListener(v -> { Su.press(v); sel = i; r.run(); });
             Su.pressable(b);
-            LinearLayout.LayoutParams lp = Su.ll(Su.dp(c, 44), Su.dp(c, 44));
-            lp.leftMargin = lp.rightMargin = Su.dp(c, 3);
+            LinearLayout.LayoutParams lp = Su.ll(Su.dp(c, 50), Su.dp(c, 50));
+            lp.leftMargin = lp.rightMargin = Su.dp(c, 4);
             holder.addView(b, lp);
             items.add(b); actions.add(r); labels.add(what);
         }
+
+        /** A round button at rest: clear, on the tray's glass */
+        private android.graphics.drawable.Drawable idle(Context c) { return Su.round(0, Su.dp(c, 25)); }
 
         void setActive(boolean v) { on = v; paint(); if (v) Notify.hint(a, labels.get(sel)); }
 
@@ -817,9 +949,9 @@ final class Home extends FrameLayout {
             for (int i = 0; i < items.size(); i++) {
                 FrameLayout b = items.get(i);
                 boolean f = on && i == sel;
-                b.setBackground(f ? Su.accent(Su.dp(getContext(), 22)) : Su.round(0, Su.dp(getContext(), 22)));
+                b.setBackground(f ? Su.round(Su.Pal.ACC1, Su.dp(getContext(), 25)) : idle(getContext()));
                 ((ImageView) b.getChildAt(0)).setImageTintList(android.content.res.ColorStateList.valueOf(f ? Su.Pal.onAccent() : Su.Pal.TEXT));
-                b.animate().scaleX(f ? 1.18f : 1f).scaleY(f ? 1.18f : 1f).translationY(f ? -Su.dp(getContext(), 4) : 0).setDuration(f ? 460 : 260).setInterpolator(f ? Su.BOUNCE : Su.SOFT).start();
+                b.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).translationY(0).setDuration(f ? 360 : 220).setInterpolator(f ? Su.SPRING : Su.SOFT).start();
             }
         }
     }
@@ -833,20 +965,20 @@ final class Home extends FrameLayout {
 
         Status(Context c) {
             super(c);
-            radius(22);
+            radius(26);
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER_VERTICAL);
-            setPadding(Su.dp(c, 14), Su.dp(c, 8), Su.dp(c, 16), Su.dp(c, 8));
+            setPadding(Su.dp(c, 16), Su.dp(c, 10), Su.dp(c, 18), Su.dp(c, 10));
             wifi = new Icons(c, true);
             addView(wifi, Su.ll(Su.dp(c, 18), Su.dp(c, 18)));
             batt = new Icons(c, false);
             LinearLayout.LayoutParams bp = Su.ll(Su.dp(c, 26), Su.dp(c, 14)); bp.leftMargin = Su.dp(c, 12);
             addView(batt, bp);
-            pct = Su.text(c, "", 12, Su.Pal.SUB, Su.BOLD);
+            pct = Su.text(c, "", 13, Su.Pal.SUB, Su.BOLD);
             pct.setPadding(Su.dp(c, 5), 0, 0, 0);
             addView(pct);
-            time = Su.text(c, "", 15, Su.Pal.TEXT, Su.TITLE);
-            time.setPadding(Su.dp(c, 12), 0, 0, 0);
+            time = Su.text(c, "", 17, Su.Pal.TEXT, Su.TITLE);
+            time.setPadding(Su.dp(c, 14), 0, 0, 0);
             addView(time);
         }
 

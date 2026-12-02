@@ -19,29 +19,111 @@ import java.util.ArrayList;
 import java.util.Iterator;
 
 /**
- * Liquid glass (ported from DrasticRA's Glass.kt): one recording of the background per tick, which every glass panel draws a piece of, blurs, and bends near its
- * edges (refraction, AGSL on Android 13+), under a frost, a tint, a glare and a rim. "lite" draws the frost only; "off" a plain card.
+ * Glass panels. Three materials (Studio › Glass, the "glass" pref):
+ *  - "full", Glass: a slab of clear glass over the background (liquidglass's shader, below). One recording of the background per tick (Back), which every
+ *    panel draws a piece of; roughness frosts it (a blur under the refraction), from clear to matte. AGSL, Android 13 and newer.
+ *  - "lite", Tint: a light frosted tint, no recording (cheap).
+ *  - "off", Solid: a plain card in the background's colour, tinted by the accent.
+ * "none" (a mode a view asks for itself) draws nothing: the contents alone.
  */
 public class Glass extends LinearLayout {
-    private static final String AGSL =
-            "uniform shader content; uniform float2 size; uniform float radius; uniform float bevel; uniform float refr; uniform float disp;\n" +
-            "half4 samp(float2 p) { return content.eval(clamp(p, float2(0.5), size - float2(0.5))); }\n" +
+    /**
+     * The slab: ybouane/liquidglass's glass shader (MIT, https://github.com/ybouane/liquidglass, src/shaders.ts FS_GLASS), ported to AGSL. A rounded-rect
+     * distance field and a half-circle bevel give the surface's height and normal; light refracts at both faces of a biconvex slab (index 1.5), so the
+     * rim pulls the picture from further in and the middle magnifies a little; red and blue split along the normal (chromatic aberration), more at the
+     * edge; a Fresnel sheen, a top-weighted inner stroke and a faint cool tint finish it. Their drop shadow and two-texture blur mix are left out: the
+     * roughness blur runs first, over the whole recording. Lengths in their CSS pixels are dp here. Coordinates are the recording's (a pad all round)
+     */
+    static final String AGSL =
+            "uniform shader content; uniform float2 size; uniform float2 full; uniform float pad; uniform float radius; uniform float zr;\n" +
+            "uniform float refract; uniform float chroma; uniform float edgehl; uniform float fresnel; uniform float tint; uniform float dp;\n" +
+            "float rr(float2 p, float2 b, float r) { float2 q = abs(p) - b + float2(r); return min(max(q.x, q.y), 0.0) + length(max(q, float2(0.0))) - r; }\n" +
+            "float bh(float d, float z) { if (d <= 0.0) return 0.0; if (d >= z) return z; return sqrt(d * (2.0 * z - d)); }\n" +
+            "float3 samp(float2 p) { return float3(content.eval(clamp(p, float2(0.5), full - float2(0.5))).rgb); }\n" +
             "half4 main(float2 fc) {\n" +
-            "  float2 c = size * 0.5; float2 q = abs(fc - c) - (c - float2(radius));\n" +
-            "  float d = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - radius;\n" +
-            "  float t = clamp(1.0 + d / bevel, 0.0, 1.0); float k = t * t * (3.0 - 2.0 * t);\n" +
-            "  float2 sg = float2(fc.x < c.x ? -1.0 : 1.0, fc.y < c.y ? -1.0 : 1.0); float2 n;\n" +
-            "  if (q.x > 0.0 && q.y > 0.0) { n = normalize(q) * sg; } else if (q.x > q.y) { n = float2(sg.x, 0.0); } else { n = float2(0.0, sg.y); }\n" +
-            "  float2 off = -n * k * refr;\n" +
-            "  half r = samp(fc + off * (1.0 + disp)).r; half4 mid = samp(fc + off); half b = samp(fc + off * (1.0 - disp)).b;\n" +
-            "  return half4(r, mid.g, b, 1.0);\n" +
+            "  float2 h = size * 0.5; float2 lp = fc - float2(pad) - h; float r = min(radius, min(h.x, h.y));\n" +
+            "  float sdf = rr(lp, h, r); float maxD = min(h.x, h.y); float inside = -sdf;\n" +
+            "  float edge = smoothstep(maxD * 0.35, 0.0, inside);\n" +
+            "  float e = 2.0 * dp;\n" +
+            "  float hR = bh(-rr(lp + float2(e, 0.0), h, r), zr); float hL = bh(-rr(lp - float2(e, 0.0), h, r), zr);\n" +
+            "  float hU = bh(-rr(lp + float2(0.0, e), h, r), zr); float hD = bh(-rr(lp - float2(0.0, e), h, r), zr);\n" +
+            "  float hC = bh(inside, zr);\n" +
+            "  float2 g = float2(hR - hL, hU - hD) / (2.0 * e); float3 N = normalize(float3(-g, 1.0));\n" +
+            "  float depth = smoothstep(0.0, zr, inside);\n" +
+            "  float rp = 1.0 - 1.0 / 1.5; float tn = hC * 2.0 / max(zr * 2.0, 1.0);\n" +
+            "  float2 off = (g * rp * 2.0 + g * rp * tn * 0.5) * refract * 30.0 * dp;\n" +
+            "  off += (-lp / max(h, float2(1.0))) * refract * 4.0 * dp * depth;\n" +
+            "  float2 cd = N.xy * chroma * 18.0 * (edge * 0.7 + 0.3) * 2.0 * dp;\n" +
+            "  float2 base = fc + off;\n" +
+            "  float3 col = float3(samp(base + cd).r, samp(base).g, samp(base - cd).b);\n" +
+            "  col = mix(col, col * float3(0.92, 0.95, 1.05), tint); col *= 1.0 + 0.06 * depth;\n" +
+            "  float fres = pow(1.0 - abs(N.z), 4.0) * fresnel;\n" +
+            "  float bw = 1.5 * dp; float st = smoothstep(-bw - dp, -bw, sdf) * (1.0 - smoothstep(-dp, 0.0, sdf));\n" +
+            "  st *= 0.4 + 0.6 * (0.5 + 0.5 * (-lp.y / h.y));\n" +
+            "  float rim = edge * edgehl * 0.22; float glow = smoothstep(5.0 * dp, 0.0, -sdf) * edgehl * 0.15;\n" +
+            "  float env = (N.y * 0.5 + 0.5) * fres * 0.08;\n" +
+            "  float3 fin = col + float3(rim + glow + st * edgehl * 0.55 + env);\n" +
+            "  fin = mix(fin, float3(1.0), fres * 0.2);\n" +
+            "  return half4(half3(fin), 1.0);\n" +
             "}\n";
 
-    /** The background every panel samples (Backdrop records it each tick) */
+    /** Studio › Glass's settings, as every panel draws them; a change makes each panel build its effect again (gen) */
+    static final class Look {
+        static int gen;
+        static float rough = 0f, refract = 0.6f, chroma = 0.4f;
+        static void load(Context c) {
+            android.content.SharedPreferences p = Su.prefs(c);
+            rough = p.getInt("glass_rough", 0) / 100f;
+            refract = p.getInt("glass_refr", 60) / 100f;
+            chroma = p.getInt("glass_chroma", 40) / 100f;
+            gen++;
+            Back.tick();   // every panel draws again with the new settings
+        }
+        /** The blur under the refraction: roughness 0 is clear glass (liquidglass's default), 100 a matte frost; a panel of words gets a little */
+        static float blur(Context c, boolean reading) { return Su.dp(c, rough * 26f + (reading ? 2.5f : 0f)); }
+        static float pad(Context c) { return Su.dp(c, 10) + Su.dp(c, rough * 26f); }
+
+        /** The slab's effect for a w × h panel of corner radius r, its recording padded by pad */
+        static RenderEffect effect(Context c, RuntimeShader agsl, int w, int h, float pad, float r, boolean reading) {
+            float md = Math.min(w, h), bl = blur(c, reading), dp = c.getResources().getDisplayMetrics().density;
+            RenderEffect blur = bl >= 0.5f ? RenderEffect.createBlurEffect(bl, bl, Shader.TileMode.CLAMP) : null;
+            agsl.setFloatUniform("size", w, h);
+            agsl.setFloatUniform("full", w + 2 * pad, h + 2 * pad);
+            agsl.setFloatUniform("pad", pad);
+            agsl.setFloatUniform("radius", r);
+            agsl.setFloatUniform("zr", Math.max(1f, Math.min(40 * dp, md * 0.5f)));   // liquidglass's zRadius 40, at most a pill's half height
+            agsl.setFloatUniform("refract", refract * 1.15f);                          // slider 60 ≈ their default 0.69
+            agsl.setFloatUniform("chroma", chroma * 0.2f);                              // slider 40 = 0.08 (theirs 0.05)
+            agsl.setFloatUniform("edgehl", Su.Pal.light ? 0.35f : 0.5f);
+            agsl.setFloatUniform("fresnel", 1f);
+            agsl.setFloatUniform("tint", 0.15f);
+            agsl.setFloatUniform("dp", dp);
+            RenderEffect slab = RenderEffect.createRuntimeShaderEffect(agsl, "content");
+            return blur == null ? slab : RenderEffect.createChainEffect(slab, blur);   // the blur first, then the slab bends it
+        }
+    }
+
+    /** The background every panel samples (Backdrop records it each tick), with the layers drawn over it that glass should see too (Home's hero art) */
     static final class Back {
         static View source;
         private static RenderNode node;
-        private static final ArrayList<WeakReference<Glass>> views = new ArrayList<>();
+        private static final ArrayList<WeakReference<View>> views = new ArrayList<>(), layers = new ArrayList<>();
+
+        /** A view that draws glass (a Glass panel, or a view with a GlassDrawable): drawn again at each tick while it shows */
+        static void register(View v) {
+            for (WeakReference<View> r : views) if (r.get() == v) return;
+            views.add(new WeakReference<>(v));
+        }
+
+        static void unregister(View v) {
+            for (Iterator<WeakReference<View>> it = views.iterator(); it.hasNext(); ) { View g = it.next().get(); if (g == null || g == v) it.remove(); }
+        }
+
+        /** A view (no glass in it) recorded over the background, where it is in the window: glass over it bends it too */
+        static void layer(View v) {
+            for (WeakReference<View> r : layers) if (r.get() == v) return;
+            layers.add(new WeakReference<>(v));
+        }
 
         static boolean ready() { return node != null && source != null; }
 
@@ -51,63 +133,80 @@ public class Glass extends LinearLayout {
             if (node == null) node = new RenderNode("switchu-backdrop");
             node.setPosition(0, 0, s.getWidth(), s.getHeight());
             Canvas c = node.beginRecording(s.getWidth(), s.getHeight());
-            try { s.draw(c); } catch (Throwable ignored) {} finally { node.endRecording(); }
+            try {
+                s.draw(c);
+                int[] a = new int[2], b = new int[2];
+                s.getLocationInWindow(b);
+                for (Iterator<WeakReference<View>> it = layers.iterator(); it.hasNext(); ) {
+                    View l = it.next().get();
+                    if (l == null) { it.remove(); continue; }
+                    if (!l.isShown() || l.getWidth() == 0) continue;
+                    l.getLocationInWindow(a);
+                    int sc = c.save();
+                    c.translate(a[0] - b[0], a[1] - b[1]);
+                    c.concat(l.getMatrix());
+                    l.draw(c);
+                    c.restoreToCount(sc);
+                }
+            } catch (Throwable ignored) {} finally { node.endRecording(); }
         }
 
         static void tick() {
             if (views.isEmpty()) return;
             record();
-            for (Iterator<WeakReference<Glass>> it = views.iterator(); it.hasNext(); ) {
-                Glass g = it.next().get();
+            for (Iterator<WeakReference<View>> it = views.iterator(); it.hasNext(); ) {
+                View g = it.next().get();
                 if (g == null) it.remove(); else if (g.isShown()) g.invalidate();
             }
         }
 
-        static void draw(Canvas c, View v) {
+        /** The recording, placed so that its piece under v lands at (pad, pad) */
+        static void draw(Canvas c, View v, float pad) {
             RenderNode n = node; View s = source;
             if (n == null || s == null) return;
             int[] a = new int[2], b = new int[2];
             v.getLocationInWindow(a);
             s.getLocationInWindow(b);
-            c.translate(b[0] - a[0], b[1] - a[1]);
+            c.translate(b[0] - a[0] + pad, b[1] - a[1] + pad);
             c.drawRenderNode(n);
         }
+
+        static void draw(Canvas c, View v) { draw(c, v, 0); }
     }
 
     public static String mode(Context c) { return Su.prefs(c).getString("glass", "full"); }
 
     private final String mode;
     private float radiusDp = 26;
+    private boolean reading;
     public int tintTop, tintBottom;
     private final Path path = new Path();
     private final RectF rect = new RectF();
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), q = new Paint(Paint.ANTI_ALIAS_FLAG);
     private RenderNode node;
     private RuntimeShader agsl;
-    private boolean failed, effectSet;
-    private int effW, effH;
-    private float effR, rpx;
-    private final float strength, blurPx, strokeW;
-    private LinearGradient tint, glare, rim, frost;
+    private boolean failed;
+    private int effW, effH, effGen = -1;
+    private float effR, rpx, pad;
+    private final float strokeW;
+    private LinearGradient tint, glare, rim, frost, inner;
 
     public Glass(Context c) { this(c, null); }
 
     public Glass(Context c, String modeOverride) {
         super(c);
         mode = modeOverride != null ? modeOverride : mode(c);
-        String s = Su.prefs(c).getString("glass_strength", "normal");
-        strength = "soft".equals(s) ? 0.6f : "strong".equals(s) ? 1.5f : 1f;
-        blurPx = Su.dp(c, "soft".equals(s) ? 6 : "strong".equals(s) ? 14 : 10);
-        strokeW = Su.dp(c, 1) * 1.4f;
+        strokeW = Su.dp(c, 1);
         setWillNotDraw(false);
     }
 
     public Glass radius(float dp) { radiusDp = dp; rebuild(); invalidate(); return this; }
 
-    /** A panel with text to read: a stronger frost, so a busy background (a GIF, a video, hero art) stays behind the words */
+    /** A panel with words to read: a deeper tint and a little more frost, so a busy background (a GIF, a video, hero art) stays behind the words */
     public Glass reading() {
-        tintTop = Su.Pal.light ? 0xC8FFFFFF : 0xB0141620;
-        tintBottom = Su.Pal.light ? 0xB0FFFFFF : 0x98141620;
+        reading = true;
+        tintTop = Su.Pal.light ? 0x8CFFFFFF : 0x5C101219;
+        tintBottom = Su.Pal.light ? 0x73FFFFFF : 0x4A101219;
         rebuild();
         invalidate();
         return this;
@@ -122,20 +221,25 @@ public class Glass extends LinearLayout {
         rpx = Math.min(Su.dp(getContext(), radiusDp), Math.min(w, h) / 2f);
         path.reset();
         path.addRoundRect(rect, rpx, rpx, Path.Direction.CW);
-        int tt = tintTop != 0 || tintBottom != 0 ? tintTop : Su.Pal.light ? 0x70FFFFFF : 0x2CFFFFFF;
-        int tb = tintTop != 0 || tintBottom != 0 ? tintBottom : Su.Pal.light ? 0x40FFFFFF : 0x12FFFFFF;
+        boolean own = tintTop != 0 || tintBottom != 0;
+        int haze = (int) (Look.rough * 0x30);   // roughness also whitens the glass a little, as frosted glass scatters light
+        int tt = own ? tintTop : Su.Pal.light ? 0x1AFFFFFF : 0x00FFFFFF, tb = own ? tintBottom : Su.Pal.light ? 0x0DFFFFFF : 0x00FFFFFF;
         tint = new LinearGradient(0, 0, 0, h, tt, tb, Shader.TileMode.CLAMP);
-        glare = new LinearGradient(0, 0, 0, h * 0.55f, Su.Pal.light ? 0x66FFFFFF : 0x30FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
-        rim = new LinearGradient(0, 0, w, h, new int[] { 0xDDFFFFFF, 0x33FFFFFF, 0x10FFFFFF, 0x66FFFFFF }, new float[] { 0, 0.35f, 0.7f, 1 }, Shader.TileMode.CLAMP);
-        frost = new LinearGradient(0, 0, 0, h, Su.Pal.CARD_T, Su.Pal.CARD_B, Shader.TileMode.CLAMP);
+        glare = new LinearGradient(0, 0, 0, h * 0.5f, ((Su.Pal.light ? 0x40 : 0x1C) + haze) << 24 | 0xFFFFFF, haze << 24 | 0xFFFFFF, Shader.TileMode.CLAMP);
+        // the rim: bright where the light comes from (top left), faint round the far side
+        rim = new LinearGradient(0, 0, w, h, new int[] { 0xE6FFFFFF, 0x40FFFFFF, 0x14FFFFFF, 0x59FFFFFF }, new float[] { 0, 0.3f, 0.7f, 1 }, Shader.TileMode.CLAMP);
+        inner = new LinearGradient(0, 0, 0, h, 0x00000000, Su.Pal.light ? 0x14000000 : 0x26000000, Shader.TileMode.CLAMP);   // the slab's lower half a shade darker
+        frost = "off".equals(mode)
+                ? new LinearGradient(0, 0, 0, h, Su.mix(Su.Pal.BG, Su.Pal.ACC1, Su.Pal.light ? 0.08f : 0.14f), Su.mix(Su.Pal.BG, Su.Pal.ACC1, Su.Pal.light ? 0.04f : 0.08f), Shader.TileMode.CLAMP)
+                : new LinearGradient(0, 0, 0, h, Su.Pal.CARD_T, Su.Pal.CARD_B, Shader.TileMode.CLAMP);
     }
 
     public void refreshColors() { rebuild(); invalidate(); }
 
-    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); if ("full".equals(mode)) Back.views.add(new WeakReference<>(this)); }
+    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); if ("full".equals(mode)) Back.register(this); }
 
     @Override protected void onDetachedFromWindow() {
-        for (Iterator<WeakReference<Glass>> it = Back.views.iterator(); it.hasNext(); ) { Glass g = it.next().get(); if (g == null || g == this) it.remove(); }
+        Back.unregister(this);
         super.onDetachedFromWindow();
     }
 
@@ -145,10 +249,11 @@ public class Glass extends LinearLayout {
     }
 
     private void drawGlass(Canvas c) {
-        if ("off".equals(mode)) {
-            p.setShader(null);
-            p.setColor(Su.Pal.light ? 0xFFFFFFFF : 0xFF1C1E27);
+        if ("none".equals(mode)) return;
+        if ("off".equals(mode)) {   // Solid: the background's colour with a touch of the accent, a hairline round it
+            p.setShader(frost);
             c.drawPath(path, p);
+            p.setShader(null);
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(strokeW); q.setShader(null); q.setColor(Su.Pal.DIV);
             c.drawPath(path, q);
             return;
@@ -156,12 +261,13 @@ public class Glass extends LinearLayout {
         boolean refract = "full".equals(mode) && Build.VERSION.SDK_INT >= 33 && c.isHardwareAccelerated() && Back.ready();
         c.save();
         c.clipPath(path);
-        boolean drew = refract && drawRefracted(c);
+        boolean drew = refract && drawSlab(c);
         if (!drew) { p.setShader(frost); c.drawRect(rect, p); }
         p.setShader(tint); c.drawRect(rect, p);
-        p.setShader(glare); c.drawRect(rect, p);
+        if (!drew) { p.setShader(glare); c.drawRect(rect, p); }
         p.setShader(null);
         c.restore();
+        if (drew) return;   // the shader drew the rim and its light
         q.setStyle(Paint.Style.STROKE);
         q.setStrokeWidth(strokeW);
         q.setShader(rim);
@@ -169,32 +275,31 @@ public class Glass extends LinearLayout {
         q.setShader(null);
     }
 
-    private boolean drawRefracted(Canvas c) {
+    private boolean drawSlab(Canvas c) {
         try {
             int w = getWidth(), h = getHeight();
+            if (effGen != Look.gen) { pad = Look.pad(getContext()); rebuild(); }
+            int pw = (int) Math.ceil(w + 2 * pad), ph = (int) Math.ceil(h + 2 * pad);
             if (node == null) node = new RenderNode("switchu-glass");
-            node.setPosition(0, 0, w, h);
-            Canvas rc = node.beginRecording(w, h);
-            try { Back.draw(rc, this); } finally { node.endRecording(); }
-            if (!effectSet || effW != w || effH != h || effR != rpx) {
-                RenderEffect blur = RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP);
-                RenderEffect effect = blur;
+            node.setPosition(0, 0, pw, ph);
+            Canvas rc = node.beginRecording(pw, ph);
+            try { Back.draw(rc, this, pad); } finally { node.endRecording(); }
+            if (effGen != Look.gen || effW != w || effH != h || effR != rpx) {
+                RenderEffect effect = null;
                 if (!failed) {
                     try {
                         if (agsl == null) agsl = new RuntimeShader(AGSL);
-                        float md = Math.min(w, h);
-                        agsl.setFloatUniform("size", w, h);
-                        agsl.setFloatUniform("radius", rpx);
-                        agsl.setFloatUniform("bevel", Math.max(1f, Math.min(Su.dp(getContext(), 26), md * 0.45f)));
-                        agsl.setFloatUniform("refr", Math.min(Su.dp(getContext(), 16) * strength, md * 0.35f));
-                        agsl.setFloatUniform("disp", 0.09f);
-                        effect = RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(agsl, "content"), blur);
+                        effect = Look.effect(getContext(), agsl, w, h, pad, rpx, reading);
                     } catch (Throwable t) { failed = true; }
                 }
+                if (effect == null) { float bl = Math.max(1f, Look.blur(getContext(), reading)); effect = RenderEffect.createBlurEffect(bl, bl, Shader.TileMode.CLAMP); }
                 node.setRenderEffect(effect);
-                effectSet = true; effW = w; effH = h; effR = rpx;
+                effGen = Look.gen; effW = w; effH = h; effR = rpx;
             }
+            c.save();
+            c.translate(-pad, -pad);
             c.drawRenderNode(node);
+            c.restore();
             return true;
         } catch (Throwable t) {
             return false;

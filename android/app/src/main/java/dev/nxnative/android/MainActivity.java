@@ -478,6 +478,18 @@ public final class MainActivity extends Activity {
     private LinearLayout settingsCard(LinearLayout content) { return Ui.add(content, Ui.listCard(this), 8); }
 
     /** The settings rows' current values (after a dialog, on resume) */
+    // SWITCHU begin: the games the Dynamic resolution row changes (their profile hooks the game's own dynamic resolution); every other game keeps its own
+    private static String drsGames() {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (String line : BuildConfig.NX_PROFILES.split("\n")) {
+            String[] c = line.split("\t");
+            Profile p = c.length > 0 ? Profile.of(c[0]) : null;
+            if (p != null && p.drs) names.add(c.length > 1 ? c[1] : c[0]);
+        }
+        return names.isEmpty() ? " · no game uses it yet" : " · only " + String.join(", ", names);
+    }
+    // SWITCHU end
+
     private void refreshSettings() {
         if (overlayRow == null) return;
         updateRow.value("Peanuts Native " + Updater.version(this) + (Updater.available(this) ? "" : " · release app only"));   // PEANUTS: rebrand
@@ -491,7 +503,7 @@ public final class MainActivity extends Activity {
         upsRow.value(GameUpscaler.MODES[GameUpscaler.mode(this)]);
         sharpRow.value(GameUpscaler.sharpName(GameUpscaler.sharp(this)));
         sharpRow.view.setVisibility(GameUpscaler.mode(this) == GameUpscaler.MODE_FSR ? View.VISIBLE : View.GONE);
-        drsRow.value(Prefs.DRS_NAMES[Prefs.drs(this)]);
+        drsRow.value(Prefs.DRS_NAMES[Prefs.drs(this)] + drsGames());   // SWITCHU: say which games it changes (only profiles with a dynamic resolution hook, Profile.drs)
         lsfgRow.value(!BuildConfig.NX_LSFG ? "Not in this build" : Lsfg.on(this) ? "On · " + Lsfg.multiplier(this) + "x" + (Lsfg.find(this) == null ? " · Lossless.dll missing" : "") : "Off");
         GpuDriver.Info d = GpuDriver.selected(this);
         gpuRow.value(d == null ? "System" : d.label());

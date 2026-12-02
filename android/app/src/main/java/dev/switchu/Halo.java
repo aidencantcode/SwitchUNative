@@ -39,8 +39,51 @@ final class Halo extends View {
         super(c);
         setWillNotDraw(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        Look.load(c);
         ring.setStyle(Paint.Style.STROKE);
         glow.setStyle(Paint.Style.STROKE);
+    }
+
+    /**
+     * The highlight's look (Studio › Colours › Selection highlight): hl_mode accent | gradient | rainbow | custom (hl_color), hl_width in dp, hl_glow 0 to 2.
+     * Read once per restyle; Home's tile ring draws with the same one
+     */
+    static final class Look {
+        String mode = "accent"; int color; float width = 3f, glowK = 1f;
+        static Look now = new Look();
+        static void load(Context c) {
+            Look l = new Look();
+            android.content.SharedPreferences p = Su.prefs(c);
+            l.mode = p.getString("hl_mode", "accent");
+            l.color = p.getInt("hl_color", Su.Pal.ACC1);
+            l.width = p.getInt("hl_width", 3);
+            l.glowK = p.getInt("hl_glow", 1);
+            now = l;
+        }
+        boolean turns() { return "gradient".equals(mode) || "rainbow".equals(mode); }
+        int solid() { return "custom".equals(mode) ? color : Su.Pal.light ? Su.Pal.ACC1 : Su.mix(Su.Pal.ACC1, 0xFFFFFFFF, 0.2f); }
+        /** The ring and its glow, set for a box centred at cx, cy; alpha 0 to 1 */
+        void paint(Paint ring, Paint glow, float cx, float cy, float d, float alpha) {
+            android.graphics.Shader sh = null;
+            if (turns()) {
+                int[] cols = "rainbow".equals(mode) ? Su.RAINBOW : new int[] { Su.Pal.ACC1, Su.Pal.ACC2, Su.Pal.ACC1 };
+                SweepGradient g = new SweepGradient(cx, cy, cols, null);
+                Matrix m = new Matrix();
+                m.setRotate((SystemClock.uptimeMillis() / ("rainbow".equals(mode) ? 10f : 16f)) % 360f, cx, cy);
+                g.setLocalMatrix(m);
+                sh = g;
+            }
+            int col = solid();
+            glow.setShader(sh);
+            glow.setColor(col);
+            glow.setStrokeWidth((width + 5) * d);
+            glow.setMaskFilter(glowK > 0 ? new BlurMaskFilter((6 + 4 * glowK) * d, BlurMaskFilter.Blur.NORMAL) : null);
+            glow.setAlpha((int) (alpha * (glowK <= 0 ? 0 : glowK >= 2 ? 160 : 90)));
+            ring.setShader(sh);
+            ring.setColor(col);
+            ring.setStrokeWidth(width * d);
+            ring.setAlpha((int) (255 * alpha));
+        }
     }
 
     static boolean isTarget(View v) { return v != null && Boolean.TRUE.equals(v.getTag(R.id.su_target)); }
@@ -132,23 +175,14 @@ final class Halo extends View {
     @Override protected void onDraw(Canvas c) {
         if (alphaK <= 0.01f || cur.isEmpty()) return;
         float d = getResources().getDisplayMetrics().density;
-        if (sweep == null) sweep = new SweepGradient(0, 0, Su.Pal.loop(), null);
-        m.setRotate(Su.calm(getContext()) ? 0 : (SystemClock.uptimeMillis() - born) / 3600f * 360f);
-        m.postTranslate(cur.centerX(), cur.centerY());
-        sweep.setLocalMatrix(m);
-        glow.setShader(sweep);
-        glow.setStrokeWidth(9 * d);
-        glow.setMaskFilter(new BlurMaskFilter(10 * d, BlurMaskFilter.Blur.NORMAL));
-        glow.setAlpha((int) (120 * alphaK));
-        c.drawRoundRect(cur, radius, radius, glow);
-        ring.setShader(sweep);
-        ring.setStrokeWidth(3.2f * d);
-        ring.setAlpha((int) (255 * alphaK));
+        Look l = Look.now;
+        l.paint(ring, glow, cur.centerX(), cur.centerY(), d, alphaK);
+        if (glow.getAlpha() > 0) c.drawRoundRect(cur, radius, radius, glow);
         c.drawRoundRect(cur, radius, radius, ring);
-        if (!Su.calm(getContext())) postInvalidateOnAnimation();
+        if (l.turns()) postInvalidateOnAnimation();   // the gradient and the rainbow turn
     }
 
-    void restyle() { sweep = null; invalidate(); }
+    void restyle() { sweep = null; Look.load(getContext()); invalidate(); }
 
     static void detach(View v) { if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v); }
 }

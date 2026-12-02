@@ -310,7 +310,7 @@ final class LibraryScanner {
         long recommended = -1;
     }
 
-    private static VersionInfo versionInfo(String titleId) {
+    static VersionInfo versionInfo(String titleId) {   // SWITCHU: package-visible, for Library.suBuilds
         VersionInfo info = new VersionInfo();
         try {
             Class<?> profileClass = Class.forName(NXP + "Profile");

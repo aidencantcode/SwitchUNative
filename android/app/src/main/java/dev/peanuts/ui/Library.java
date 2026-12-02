@@ -3624,9 +3624,15 @@ public final class Library {
     /** A folder picker's tree URI as a /storage path, null off a local volume */
     public static String suTreePath(android.net.Uri u) { return Upstream.treeToPath(u); }
 
+    /** The profile's builds: version to display version (null when the profile does not name it); empty when the profile names none */
+    public static java.util.Map<Long, String> suBuilds(String titleId) { return LibraryScanner.versionInfo(titleId).builds; }
+
     /** A build of these files (SwitchUNative's installer): the pipeline's id, 0 when it refused (it says why in its own dialog); Home then shows it building */
-    public static int suInstall(Activity a, dev.peanuts.build.BuildRequest r) {
-        int id = BuildPipeline.start(a, r, false, new dev.peanuts.build.BuildListener() {
+    public static int suInstall(Activity a, dev.peanuts.build.BuildRequest r) { return suInstall(a, r, false); }
+
+    /** anyway: the player's explicit Build anyway for a version the profile does not list (Prepare's consent, as the sheet's Version row gives it) */
+    public static int suInstall(Activity a, dev.peanuts.build.BuildRequest r, boolean anyway) {
+        int id = BuildPipeline.start(a, r, anyway, new dev.peanuts.build.BuildListener() {
             @Override public void progress(String step, int percent, String detail) {}
             @Override public void done(boolean ok, String message, String code) { Library l = current; if (l != null) l.render(); }
         });

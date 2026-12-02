@@ -54,6 +54,20 @@ public final class Folders {
         return null;
     }
 
+    /** The title ID of the profile for the same game under another title ID (another region's release, by its name), null when there is none */
+    public static String sameGameElsewhere(String titleId, String name) {
+        String want = plain(name);
+        if (want.length() < 4) return null;
+        for (String line : dev.nxnative.android.BuildConfig.NX_PROFILES.split("\n")) {
+            String[] c = line.split("\t");
+            if (c.length > 1 && !c[0].equalsIgnoreCase(titleId) && plain(c[1]).equals(want)) return c[0].toUpperCase(Locale.ROOT);
+        }
+        return null;
+    }
+
+    /** A name for comparing: letters and digits only, lower case ("Metroid Prime 4: Beyond™" and "METROID PRIME 4 BEYOND" are the same) */
+    static String plain(String n) { return n == null ? "" : n.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", ""); }
+
     /**
      * PeanutsPrefs.buildGameDir's hook: a game's build folder under a build root is named after the game; a folder by title ID that a build made before stays
      * in use. null: Peanuts' own (<root>/<title ID>), for a game without a profile name or a variant id

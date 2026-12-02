@@ -61,8 +61,9 @@ public final class Shell {
             return in;
         });
         root.addView(layer, match());
+        Glass.Look.load(a);
         halo = new Halo(a);
-        layer.addView(halo, match());
+        root.addView(halo, match());   // over SwitchU's layer and Peanuts' pages alike
         halo.watch(root);
         fullScreen(a);
         watch(a);
@@ -140,6 +141,7 @@ public final class Shell {
         if (a == null) return;
         Su.Pal.load(a);
         Su.loadFonts(a);
+        Glass.Look.load(a);
         if (back != null) back.reload();
         Skin.restyle(a);
         if (halo != null) halo.restyle();
