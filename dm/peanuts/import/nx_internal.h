@@ -156,6 +156,7 @@ typedef struct NxTitle {
     uint64_t program_size, control_size, data_size;           // and their sizes
     const NxContainer *c; const NxEntry *meta;
     char name[256], publisher[256];
+    char display[17];   // SWITCHU: the NACP's display version ("1.0.3"), "" when it has none
 } NxTitle;
 int nx_container_titles(NxContainer *c, NxTitle **out, int *count);   // every CNMT in the container (malloc'd array)
 int nx_title_control(const NxTitle *t, NxNca *control);               // opens the control NCA (-1 none)

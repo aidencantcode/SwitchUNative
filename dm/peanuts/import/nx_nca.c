@@ -849,11 +849,14 @@ fail:
 // ---------------------------------------------------------------- titles
 static void hexid(char out[33], const uint8_t *id) { for (int i = 0; i < 16; i++) sprintf(out + 2 * i, "%02x", id[i]); }
 
-static int nacp_strings(NxNca *ctl, char name[256], char publisher[256]) {
+static int nacp_strings(NxNca *ctl, char name[256], char publisher[256], char display[17]) {
     int s = nx_nca_find_section(ctl, NX_FS_ROMFS); if (s < 0) return -1;
     NxNode *root = nx_romfs_tree(ctl, s); if (!root) return -1;
     NxNode *f = nx_node_find(root, "control.nacp"); uint8_t *b = NULL; int rc = -1;
     if (f && !f->is_dir && f->size >= 0x3000 && !nx_node_read_whole(f, &b, 0x4000)) {
+        // SWITCHU: the display version, text at 0x3060 (at most 16 bytes), taken only when it is printable ASCII (as nximport.c's control data)
+        { size_t k = 0; while (f->size >= 0x3070 && k < 16 && b[0x3060 + k] >= 0x20 && b[0x3060 + k] < 0x7F) k++;
+          if (k && (k == 16 || !b[0x3060 + k])) { memcpy(display, b + 0x3060, k); display[k] = 0; } }
         // A control.nacp of system 20.0.0 and later may hold its titles deflated: the byte at 0x3215 is 1, the first two bytes are the deflated length and
         // the raw deflate stream that follows inflates to 32 entries of 0x300 bytes (Breath of the Wild 1.9.0's update). Read as plain text they are noise
         uint8_t *tl = NULL; int nt = 16; const uint8_t *tb = b;
@@ -908,7 +911,7 @@ int nx_container_titles(NxContainer *c, NxTitle **out, int *count) {
         }
         free(b); nx_node_free(root); nx_nca_close(&m);
         if (t.kind < 0) continue;   // system/delta metas are not titles of the library
-        { NxNca ctl; if (!nx_title_control(&t, &ctl)) { nacp_strings(&ctl, t.name, t.publisher); nx_nca_close(&ctl); } }
+        { NxNca ctl; if (!nx_title_control(&t, &ctl)) { nacp_strings(&ctl, t.name, t.publisher, t.display); nx_nca_close(&ctl); } }
         NxTitle *nt = realloc(ts, sizeof *nt * (size_t)(n + 1)); if (!nt) { nx_err("out of memory"); goto fail; } ts = nt; ts[n++] = t;
     }
     if (!n) { nx_err("%s: no title metadata (.cnmt.nca) found", c->path); goto fail; }
