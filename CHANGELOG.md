@@ -1,0 +1,47 @@
+# SwitchUNative changelog
+
+Each release is named after the Peanuts Native version it is built on: SwitchUNative 0.1.10 is
+[Peanuts Native 0.1.10](https://github.com/igawa6/peanuts-native/releases/tag/v0.1.10-1) with SwitchUNative's own changes, below.
+Everything Peanuts Native changed is in its own release notes.
+
+## 0.1.10 (first public release)
+
+### New games
+- **Assassin's Creed The Rebel Collection** (Black Flag and Rogue): a new profile, and a reader for AnvilNext's `.forge` archives so all 147,601 of its
+  shaders split. Up to 120 fps. Not run on a device yet.
+- **Metroid Prime 4: Beyond**: a new profile (Retro's engine, as Metroid Prime Remastered), 248,405 shaders. Up to 120 fps. Not run on a device yet.
+- **Disco Elysium - The Final Cut**: boots to its menu, up to 120 fps.
+- **Little Nightmares III**: boots to its title screen, up to 120 fps.
+- **The Wolf Among Us Remastered** and **80's OVERDRIVE**, as before; up to 120 fps for The Wolf Among Us.
+
+### Adding a game
+- A **+** on Home's dock opens the installer: pick the game, its update and its DLC (NSP, NSZ, XCI, XCZ or .nup). There is one games folder, and each
+  game is built into a folder named after it.
+- **Version check**: the installer shows the version of your files beside the version the game was tested with (for example `1.0.3 · v196608`
+  against `1.0.1 · v65536`), in red on a mismatch: VERSION MISMATCH (a newer or older update), UPDATE NEEDED, or REGION MISMATCH (another
+  release's title ID). **Build anyway** builds an untested version after a warning that the game may not start or may crash.
+- **Progress on Home**: a rainbow ring fills round the game's tile as it builds; its art is black and white until it is installed and takes its colour
+  as the build goes on. When it is done, the rainbow runs round the screen's edge with a chime and a notification.
+
+### The look
+- **Glass**: every panel is a slab of glass that bends what is behind it, with coloured fringes at its edges and a Fresnel rim (a port of
+  ybouane/liquidglass's shader). Studio › Glass: **Glass**, **Tint** (a light frosted colour, cheaper) or **Solid colour**, and sliders for
+  **Roughness** (clear to matte), **Refraction** and **Colour fringes**.
+- **Home**: the user chip, the clock, the dock and the games' pane are all glass, and the glass bends the hero art. Tap **SwitchU** for the version,
+  with the rainbow and a chime.
+- **Selection highlight** (Studio › Colours): the accent, a turning gradient, the rainbow or your own colour; thin to extra thick; glow off, soft or
+  strong. One highlight follows the controller everywhere, Peanuts' own pages included.
+- The colour wheel works with a controller (left and right: hue; up and down: colour; L and R: brightness).
+- Peanuts Native's Settings, a game's settings and Builds in SwitchUNative's glass and colours (Studio › Games and saves, on by default).
+
+### Games and saves
+- Saves live in `SwitchUNative/Saves/<game name>`, and games in `SwitchUNative/Games/<game name>`; Settings moves them and keeps a record of
+  every move, so a future version can do the same.
+
+### Store and art
+- A store page for every game: description, screenshots, hero art and logo (Nlib/TitleDB by title ID; SteamGridDB and TheGamesDB with your own
+  free API keys, entered in Studio › Art sources). Change any game's icon, hero or logo, or import your own.
+
+### Fixes
+- Fast moves along the shelf no longer leave the hero art blank.
+- The dock's highlight is no longer cut off; the app is full screen.

@@ -15,6 +15,10 @@ home of its own: a carousel of your games under their hero art, a store page for
 
 You bring the games, the keys and the firmware, from your own console. SwitchUNative ships none of them.
 
+**Download:** the APK is on the [Releases](https://github.com/aidencantcode/SwitchUNative/releases) page, named after the Peanuts Native version it is
+built on (SwitchUNative 0.1.10 is Peanuts Native 0.1.10 and SwitchUNative's own changes). What changed in each: [CHANGELOG.md](CHANGELOG.md).
+It installs beside Peanuts Native (`dev.nxnative.android.switchu`), with its own games folder and saves.
+
 ## Home and themes
 
 <table>
@@ -63,6 +67,10 @@ Everything Peanuts Native plays, SwitchUNative plays. On top of that:
 |---|---|
 | **The Wolf Among Us Remastered** (`0100E000276F6000`) | A new profile: a reader for Telltale's archives (`.ttarch2`, `.t3fxpack`), so all 4,761 of its shaders build; **up to 120 fps** with display pacing (the game steps by measured time, checked against its own timeline at 60 and at 120) |
 | **80's OVERDRIVE** (`01006B1011B9E000`) | Its profile, and the pause and results screens at full speed (a fix in the audio renderer) |
+| **Disco Elysium - The Final Cut** (`01006C5015E84000`) | A new profile (Unity 2020.3); boots to its menu; **up to 120 fps** with display pacing |
+| **Little Nightmares III** (`010066101A55A000`) | A new profile (Unreal Engine 4): its encrypted pak opened and its LZ4 shader archives decoded on the PC; boots to its title screen; **up to 120 fps** |
+| **Assassin's Creed The Rebel Collection** (`010044700DEB0000`) | A new profile: a reader for AnvilNext's `.forge` archives (LZO1X blocks, both versions), so Black Flag's and Rogue's 147,601 shaders split; up to 120 fps. *Not run on a device yet* |
+| **Metroid Prime 4: Beyond** (`010019A01E2F2000`) | A new profile (Retro's engine, as Metroid Prime Remastered): 248,405 shaders split; up to 120 fps. *Not run on a device yet* |
 
 <img src="switchu/media/wolf-120fps.jpg" alt="The Wolf Among Us Remastered's title screen at 121 fps on an AYN Odin 3" width="880">
 
@@ -86,4 +94,5 @@ SwitchUNative is built on Peanuts Native and Banana Native, and keeps their lice
 [android/NOTICE.md](android/NOTICE.md) for what the APK includes (with frame generation in, the APK is GPL-3.0-or-later).
 
 Thanks to Peanuts Native's contributors for the engine and every game profile; Nlib and TitleDB, SteamGridDB and TheGamesDB for the store info and art.
-The look takes ideas from iiSU and Cocoon, and its glass from DrasticRA; SwitchUNative is not affiliated with any of them, nor with Nintendo.
+The look takes ideas from iiSU and Cocoon, and its glass from DrasticRA. The glass shader is a port of [ybouane/liquidglass](https://github.com/ybouane/liquidglass)
+(MIT; its notice is in [switchu/THIRD_PARTY.md](switchu/THIRD_PARTY.md)). SwitchUNative is not affiliated with any of them, nor with Nintendo.
