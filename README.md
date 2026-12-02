@@ -5,13 +5,13 @@
 
 **Your Switch games on Android, natively, in a home that feels like a console.**
 
-<img src="switchu/media/home-midnight.jpg" alt="SwitchUNative's Home in the Midnight theme: The Wolf Among Us Remastered selected, its hero art and logo across the top" width="880">
+<img src="switchu/media/home.jpg" alt="SwitchUNative's Home: Metroid Prime 4: Beyond selected, its hero art and logo across the top, the games in glass frames and the dock in glass" width="880">
 
 </div>
 
 SwitchUNative plays Switch games on Android as native ports: each supported game is rebuilt on your phone or handheld from your own copy and runs
 directly on its CPU and GPU, with no emulator in between. It is built on [Peanuts Native](https://github.com/igawa6/peanuts-native) and adds a
-home of its own: a carousel of your games under their hero art, a store page for every game, themes, and notifications in liquid glass.
+home of its own: a carousel of your games under their hero art, a store page for every game, themes, and glass that bends what is behind it.
 
 You bring the games, the keys and the firmware, from your own console. SwitchUNative ships none of them.
 
@@ -23,31 +23,31 @@ It installs beside Peanuts Native (`dev.nxnative.android.switchu`), with its own
 
 <table>
 <tr>
-<td><img src="switchu/media/home-mint.jpg" alt="Home in the Mint theme"></td>
-<td><img src="switchu/media/home-midnight.jpg" alt="Home in the Midnight theme"></td>
+<td><img src="switchu/media/home-shelf.jpg" alt="Home: the next game selected, its art behind the glass"></td>
+<td><img src="switchu/media/studio.jpg" alt="Studio: themes, background, colours, Home, glass, notifications, games and saves, art sources"></td>
 </tr>
 <tr>
-<td align="center">Mint</td>
-<td align="center">Midnight</td>
+<td align="center">Home</td>
+<td align="center">Studio</td>
 </tr>
 </table>
 
-- **Home**: the selected game's hero and logo across the top; a carousel (or a two-row shelf) of tiles that spring under the focus, with a turning accent ring; your Wi-Fi, battery and time; a dock; the pad's hints. A plays, X opens the store page, Y the game's menu.
+- **Home**: the selected game's hero and logo across the top; a carousel (or a two-row shelf) of tiles in glass frames that spring under the focus, with a ring of glass in your highlight colours; your Wi-Fi, battery and time; a glass dock (Store, Studio, Builds, **+** to add a game, Settings); the pad's hints. A plays, X opens the store page, Y the game's menu. Tap **SwitchU** for the version.
 - **Themes**: ten presets (Cloud, Mint, Aurora, Aero, Midnight, Ocean, Ribbons, Bubblegum, Sunset, Neon), each a background, its colours and an accent. Then any part of it: eight animated backgrounds or **your own picture, GIF or video**, dimmed as you like; the accent and highlight colours (swatches or a colour wheel); light or dark; your own font.
-- **Liquid glass** on every panel: it blurs and bends what moves behind it (Android 13 and newer), or a frosted look, or plain cards.
+- **Glass** on every panel: it bends what is behind its edges, with rainbow edges like a lens (a port of [liquidglass](https://github.com/ybouane/liquidglass)'s shader, Android 13 and newer). Studio › Glass: Glass, Tint or Solid colour, with Roughness (clear to matte), Refraction, Edge light and Rainbow edges.
+- **Installing a game**: **+** on the dock: pick the game, its update and its DLC. The installer shows your files' version beside the one the game was tested with, in red on a mismatch, with **Build anyway**. While it builds, a rainbow ring fills round its tile and its art goes from black and white to colour.
 - **Notifications**: a glass card with a glow that travels round the screen's edge when a build finishes, art arrives or a theme changes. Top or bottom, accent or rainbow glow, which glass, how long.
 
-<img src="switchu/media/studio-notification.jpg" alt="Studio's themes, with the notification of a theme change at the top" width="880">
+<img src="switchu/media/game-menu.jpg" alt="A game's menu in glass over its art: Play, Store page, Game settings, Build and files, Change the icon" width="880">
 
 ## A store page for every game
 
 <table>
 <tr>
 <td><img src="switchu/media/store.jpg" alt="The Store's Featured page"></td>
-<td><img src="switchu/media/store-library.jpg" alt="The Store: your library and every supported game"></td>
 </tr>
 <tr>
-<td><img src="switchu/media/store-page.jpg" alt="The Wolf Among Us Remastered's store page"></td>
+<td><img src="switchu/media/store-page.jpg" alt="Metroid Prime 4: Beyond's store page"></td>
 <td><img src="switchu/media/store-page-screenshots.jpg" alt="A store page's description and screenshots"></td>
 </tr>
 </table>
@@ -56,8 +56,6 @@ It installs beside Peanuts Native (`dev.nxnative.android.switchu`), with its own
 - **Store pages**: hero and logo, icon, publisher, developer and release year, genres, the description, screenshots (tap for full screen), and Play, Game settings and Files.
 - **Art, found by itself**: the store text and official pictures from [Nlib](https://api.nlib.cc) (TitleDB) by title ID; heroes, logos and icons from [SteamGridDB](https://www.steamgriddb.com); descriptions, screenshots and fan art from [TheGamesDB](https://thegamesdb.net) for games Nlib does not know. The last two use your own free API keys (Studio › Art sources).
 - **Your own art**: change any game's icon, hero or logo (SteamGridDB's choices, the official one, or your own picture), and add your own screenshots.
-
-<img src="switchu/media/game-menu.jpg" alt="A game's menu: Play, Store page, Game settings, Build and files, art" width="880">
 
 ## Games and tweaks in SwitchUNative
 
@@ -70,11 +68,19 @@ Everything Peanuts Native plays, SwitchUNative plays. On top of that:
 | **Disco Elysium - The Final Cut** (`01006C5015E84000`) | A new profile (Unity 2020.3); boots to its menu; **up to 120 fps** with display pacing |
 | **Little Nightmares III** (`010066101A55A000`) | A new profile (Unreal Engine 4): its encrypted pak opened and its LZ4 shader archives decoded on the PC; boots to its title screen; **up to 120 fps** |
 | **Assassin's Creed The Rebel Collection** (`010044700DEB0000`) | A new profile: a reader for AnvilNext's `.forge` archives (LZO1X blocks, both versions), so Black Flag's and Rogue's 147,601 shaders split; up to 120 fps. *Not run on a device yet* |
-| **Metroid Prime 4: Beyond** (`010019A01E2F2000`) | A new profile (Retro's engine, as Metroid Prime Remastered): 248,405 shaders; **plays at 60 fps on an Odin 3**, every effect drawn; capped at 60 (it steps once a frame: 120 ran it at double speed) |
+| **Metroid Prime 4: Beyond** (`010019A01E2F2000`) | A new profile (Retro's engine, as Metroid Prime Remastered): 248,405 shaders; **plays at 60 fps on an Odin 3**, every effect drawn; a 5-instruction patch fixes a crash during loads; capped at 60 (it steps once a frame: 120 ran it at double speed) |
 
 <img src="switchu/media/wolf-120fps.jpg" alt="The Wolf Among Us Remastered's title screen at 121 fps on an AYN Odin 3" width="880">
 
 *The Wolf Among Us Remastered at 121 fps (8.2 ms frames) on an AYN Odin 3, Qualcomm's driver.*
+
+<img src="switchu/media/metroid-cinematic-60fps.jpg" alt="Metroid Prime 4: Beyond's opening cinematic at a locked 60 fps on an AYN Odin 3" width="880">
+
+*Metroid Prime 4: Beyond's opening cinematic at a locked 60 fps on an AYN Odin 3 (Turnip).*
+
+<img src="switchu/media/metroid-title-60fps.jpg" alt="Metroid Prime 4: Beyond's title screen at 61 fps on an AYN Odin 3" width="880">
+
+*Its title screen, with the performance overlay: 61 fps, 16.5 ms frames, 3.1 GB.*
 
 ## Compatibility
 
