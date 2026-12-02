@@ -155,7 +155,8 @@
     "0100F8D01A06E000",
     "0100A00019DE0000",
     "010008301AA96000",
-    "01006B1011B9E000"
+    "01006B1011B9E000",
+    "0100E000276F6000"
   ],
   "games": [
     {
@@ -3022,6 +3023,25 @@
       "contributors": [],
       "profile": "dm/games/01003D100E9C6000/game.tsv",
       "note": "dm/games/01003D100E9C6000/README.md"
+    },
+    {
+      "title_id": "0100E000276F6000",
+      "name": "The Wolf Among Us Remastered",
+      "profile_name": "The Wolf Among Us Remastered",
+      "builds": [
+        {
+          "version": "v0",
+          "number": 0,
+          "display": "1.0.0"
+        }
+      ],
+      "readme_update": "1.0.0",
+      "package": "v0",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/0100E000276F6000/game.tsv",
+      "note": "dm/games/0100E000276F6000/README.md"
     },
     {
       "title_id": "010008301AA96000",

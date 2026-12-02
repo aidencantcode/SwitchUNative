@@ -1,0 +1,39 @@
+# SWITCHU: new profile (not in Peanuts Native or Banana Native). The Wolf Among Us Remastered (Telltale; Telltale Tool for the Switch, NSX 18.3, SDK 22.2.5),
+# SWITCHU: base game v0. Started from the NSP script's provisional profile (survey on Linux: the heap check did not run, so the memory keys are the survey's guess).
+# SWITCHU: The ExeFS has main, sdk, subsdk0 (NintendoSDK_movie, which main imports from) and subsdk1 (GLSLC, linked but not called: main imports nothing from it).
+# SWITCHU: The RomFS is 61 Telltale archives (.ttarch2); every shader is in Fables_nx_base_Shaders.ttarch2's one effect pack (shader_split.py telltale_shaders).
+
+# ---- Identity ----
+title_id	0100E000276F6000
+program_id	0100E000276F6000
+
+# ---- App ----
+name	The Wolf Among Us Remastered
+ipa	WolfAmongUsRemastered.ipa
+app_category	public.app-category.adventure-games
+
+# ---- Versions ----
+build	v0	1.0.0	main=db4bdcde753000a91639f5c2fc36cf75	subsdk0=bd9af3397f38608dba3f01510fd206e8	sdk=b33804825108340e4cad9d080a636a3f
+package	v0
+shader_versions	v0
+
+# ---- Files ----
+# not loaded, main takes nothing from it: subsdk1 (GLSLC)
+modules	main subsdk0 sdk
+romfs_marker	Fables_nx_base_Shaders.ttarch2
+zip_store	.ttarch2:.mp4
+
+# ---- Memory ----
+# The NPDM declares no system resource, so the game has no virtual address memory: it sets a heap of at most the pool − 64 MB (survey's guess).
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 0 MB of system resource: IsVirtualAddressMemoryEnabled is false, as on Horizon
+sys_resource	0x0
+# main (22 MB + 26 MB bss), sdk (12 MB) and subsdk0 (5 MB + 1 MB bss) are larger than the default 64 MB of used memory
+mem_used	0x6400000
+
+# ---- Shader split (shader_split.py; Telltale's effect pack) ----
+shader_groups	/Fables_nx_base_Shaders=shaders
+shader_note	The Wolf Among Us Remastered shaders

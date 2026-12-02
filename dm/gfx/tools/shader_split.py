@@ -3748,7 +3748,7 @@ def pixel_input_cover(shaders):
     return cover
 
 # PEANUTS: Diablo III records contain one stage each.
-SINGLE_STAGE = ('#GLSLC@', '#VIPER', '#UE', '#MTSPK@', '#MGFX@', '#NLG', '#PGSO', '#NNDX', '#RAW@', '#TFXO@', '#NEEDLE@', '#SNOWDROP@', '#PHYRE@', '#SUMO@', '#NVNSH@', '#D3@')   # sources whose every shader is a program of one stage: GLSLC outputs, Unreal's shader records, MT Framework's shader package (BNSH variations, Unity programs, MSHD and SDF pair theirs);
+SINGLE_STAGE = ('#GLSLC@', '#VIPER', '#UE', '#MTSPK@', '#MGFX@', '#NLG', '#PGSO', '#NNDX', '#RAW@', '#TFXO@', '#NEEDLE@', '#SNOWDROP@', '#PHYRE@', '#SUMO@', '#NVNSH@', '#D3@', '#TTFX@')   # SWITCHU: '#TTFX@' (Telltale's effect packs, telltale_shaders); sources whose every shader is a program of one stage: GLSLC outputs, Unreal's shader records, MT Framework's shader package (BNSH variations, Unity programs, MSHD and SDF pair theirs);
 # Unreal Engine 3's shader caches (ue3_shaders, '#UE3@'); MonoGame's effects, whose passes may name no vertex shader and keep the one bound (Celeste: 10 of its 13 effects draw through SpriteBatch's vertex shader, which is in main); Next Level Games'
 # archives (Luigi's Mansion 3 makes 5,317 programs of one stage each at boot); PlatinumGames' shader objects (Bayonetta 3: one stage each, pg_shader); control sections loose in main
 # (Advance Wars 1+2: Re-Boot Camp's Bink shaders, raw_shaders), which no file pairs; YEBIS's effect file (tfxo_shaders); and Sumo's Ninty_NX descriptors and NVNsh records, one stage
@@ -4259,6 +4259,40 @@ def fzlc_shaders(path, label):
     return glslc_shaders(b''.join(parts), label, need=False)
 # PEANUTS(upstream-candidate) end
 
+# SWITCHU(upstream-candidate) begin: Telltale Tool's archives (telltale.py)
+TT_STREAMS = (b'NCTT', b'ZCTT')
+
+def telltale_shaders(path, rel, found):
+    """A Telltale .ttarch2 archive (The Wolf Among Us Remastered: 61 archives, 9 GB): only its table and its effect packs (.t3fxpack) are read, so the meshes,
+    textures and sounds are never decoded. Each shader of a pack is a small header, its code area, then its control section, which ends the shader; the shaders
+    are separable (the pack's programs pair them per draw), labelled '#TTFX@<index>'. → False when the file is not a TTA4 archive behind NCTT / ZCTT (scanned whole then)"""
+    import telltale
+    with open(path, 'rb') as f:
+        def pread(o, n): f.seek(o); return f.read(n)
+        try:
+            s = telltale.Stream(pread, 0, os.path.getsize(path), '/' + rel)
+            if s.read(0, 4) != b'4ATT': return False
+            ms = telltale.members(s, '/' + rel)
+        except telltale.Error: return False
+        for nm, off, n in ms:
+            if not nm.lower().endswith('.t3fxpack'): continue
+            label = f'/{rel}/{nm}'
+            try: shaders = telltale.t3fxpack_shaders(telltale.member(s, off, n, label), label)
+            except telltale.Error as e: red(str(e))
+            for i, b in shaders:
+                a = min((x for x in (b.find(GFX_MAGIC), b.find(CS_MAGIC)) if x >= 0), default=-1)
+                c = b.find(CTL_MAGIC, a + 4) if a >= 0 else -1
+                why = 'no code area and control section' if c < 0 or c + 0x708 > len(b) else None
+                if not why:
+                    ctl, code = b[c:], b[a:a + struct.unpack_from('<I', b, c + 0x704)[0]]
+                    if a + len(code) > c: why = 'the code area runs into the control section'
+                    elif (st := glslc_stage(ctl, code)) is None: why = 'no stage'
+                    else: why = check(label, st, ctl, code)
+                if why: print(f'[RED] {label} shader {i}: {why}: left out', flush=True)
+                else: found.append((f'{label}#TTFX@{i}', st, ctl, code))
+    return True
+# SWITCHU(upstream-candidate) end
+
 def scan_file_in(args):
     path, rel = args[:2]
     stem, ext = os.path.splitext(path)
@@ -4413,6 +4447,8 @@ def scan_file_in(args):
             found += rdhs_shaders(path, '/' + rel)
             return rel, uniq_keys(found), var_pairs(found), trees
     # PEANUTS(upstream-candidate) end
+    if head[:4] in TT_STREAMS and telltale_shaders(path, rel, found):   # SWITCHU(upstream-candidate): a Telltale archive (telltale_shaders)
+        return rel, uniq_keys(found), var_pairs(found), trees
     # a file read whole: one of LARGE_FILE bytes or more is read by one worker at a time (LARGE_LOCK). Orbitals Deluxe Edition has a 6.4 GB IoStore container and
     # 0.1 to 0.9 GB videos; with every worker holding one, its full scan ran a 32 GB PC out of memory. Their shader markers occur in them by chance, so they are read
     large = head[:4] != ZSTD_MAGIC and LARGE_LOCK is not None and os.path.getsize(path) >= LARGE_FILE
