@@ -4,6 +4,19 @@ Each release is named after the Peanuts Native version it is built on: SwitchUNa
 [Peanuts Native 0.1.10](https://github.com/igawa6/peanuts-native/releases/tag/v0.1.10-1) with SwitchUNative's own changes, below.
 Everything Peanuts Native changed is in its own release notes.
 
+## 0.1.10, build 2
+
+### New games
+- **The Elder Scrolls V: Skyrim**: a new profile, and a reader for Bethesda's `.bsa` archives and the `.fxp` shader package (23,133 shaders). Plays on an
+  AYN Odin 3: the Bethesda logo, the menu, and the opening cart ride into character creation at a steady 60 fps. Up to **120 fps, experimental**: above 60
+  the frame rate cap reads Experimental, with a warning that the game's physics may misbehave. Performance still feels a bit uneven in play; to be looked at.
+  What it took: a 50 GB address region for its allocator; GPU timer reports written as the GPU writes them (the logo movie waited on them for good, a
+  black screen); and three programs in the game's code the shader split had missed.
+
+### Under the hood
+- Frame rate cap: a game's profile can carry its own warning for caps above 60 (`fps_high_note`), shown in Game settings and the in-game panel.
+- Thread dumps show where a thread polling with sleeps is in the game's code (it found Skyrim's hang).
+
 ## 0.1.10 (first public release)
 
 ### New games

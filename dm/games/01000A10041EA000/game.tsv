@@ -37,7 +37,15 @@ sys_resource	0x800000
 shader_groups	/Data/=data /BatchFiles/=batchfiles
 shader_note	The Elder Scrolls V: Skyrim shaders
 # ---- Graphics ----
-# SWITCHU: display pacing, caps from 20 to 60, 60 by default (the Switch version runs at 30). The Creation Engine steps its world by the frame's measured time,
-# as on PC where Skyrim runs at 60; above 60 its physics are known to misbehave, so 60 is the top. Not measured on a device yet (2026-12-03)
+# SWITCHU: display pacing, 60 by default (the Switch version runs at 30). The Creation Engine steps its world by the frame's measured time, as on PC where Skyrim
+# runs at 60. Measured on an Odin 3: title screen and the opening cart ride at a steady 60, GPU 8.2 ms a frame in the cart (2026-12-03)
 present_interval	display
 fps_limit	60
+# SWITCHU: 90 and 120 offered as experimental (the user's pick, 2026-12-03): the Creation Engine steps by the measured frame time, but on PC its physics (Havok) are known to
+# misbehave above 60 (objects jumping, carts flying); fps_high_note says so under the cap
+fps_limit_max	120
+fps_high_note	Above 60 fps is experimental for Skyrim: its physics may misbehave (objects jumping or sliding, carts and horses glitching). Pick 60 if anything acts up.
+# SWITCHU: a timestamp report's counter field 0, as the GPU writes it. The Creation Engine waits on its GPU timer pairs before freeing them (MoviePlayer, main+0xbffd60:
+# polls the report's first word with SleepThread until it reads 0); with the time written there instead, the BGS logo movie never started and every thread waited, a black
+# screen for good (2026-12-03). Conditional rendering is evaluated at replay with it too
+render_cond	on
