@@ -3,8 +3,8 @@
 Retro Studios' first-person adventure for the Switch, SDK 19, on the engine of Metroid Prime Remastered. Modules `main`, `subsdk0`
 (NintendoSDK_movie) and `sdk`. A profile of SwitchUNative's own: neither Peanuts Native nor Banana Native has one for this title.
 
-**Status (current): plays on Android (2026-12-03): the opening cinematic at a locked 60 fps, and in play every effect draws as it should (the owner's
-run).** On an AYN Odin 3 (Turnip Gen8 V39), packed on the PC
+**Status (current): plays on Android (2026-12-03): the opening cinematic at a locked 60 fps, in play every effect draws as it should, and loads
+no longer crash (`patches.py`, below).** On an AYN Odin 3 (Turnip Gen8 V39), packed on the PC
 and copied to the phone, it boots through its logo movie and a loading screen to the opening cinematic at a locked 60 fps (1 % low 59, 16.5 ms
 frames), 2.6 GB. The first run skipped the pipeline prewarm (Play anyway: 124,180 pipelines, about 2.5 hours on Turnip), so a new scene compiles
 its pipelines as it first shows. In play the graphics and every effect draw correctly; long play, audio and later areas are not checked yet.
@@ -45,8 +45,13 @@ Tried for 120 (2026-12-03, not kept): the game takes a frame's time from a table
 entries 1/120 and 120 ran the game at 121.5 fps, but it crashed in its first load (`main+0x11204c`, the empty-stack pop below). Kept at 60 until a
 start at 120 loads reliably; the rows are in the history (`git stash` "mp4-120-experiment" on the owner's machine).
 
-## Known crash
+## The loading crash, fixed (`patches.py`)
 
-`main+0x11204c` (SEGV): a pop from an empty stack in a time-sliced queue (`main+0x111fa0`, its time budget in `main+0x1121d0`), 30 to 40 s into a
-load. Seen only with an experiment in (Banana Native's `nvnTextureBuilderGetSwizzle`, the 120 fps rows above); the shipped profile at 60 loads and
-plays, saves included.
+`main+0x11204c` (SEGV), 30 to 40 s into a load, now and then (four times in a dozen starts on an Odin 3, 2026-12-03, with or without the experiments
+above). `main+0x111fa0` runs the frame's GPU timer queries: it files the frame's query with those in flight, lets `main+0x1121d0` return the finished
+ones to a free pool of three (`[x19+0x50]`, count `[x19+0x48]`), then pops a free one as the next frame's. On the Switch the GPU is a frame or two
+behind; behind a long load with shaders compiling as they come, the replay can be further behind, the pop runs on an empty pool, its write lands on the
+count and the next read faults. `patches.py` (CUTS, 1.0.0 main) makes the pop leave the function when the pool is empty (`cbz w8` to the epilogue at
+`main+0x11214c`; the pop's three instructions move down a word into the compiler's padding `nop`): that frame has no query, which the next frame's
+filing already allows (`cbz x8` at `main+0x111fc8`), and the pool refills as the GPU catches up. Checked: a start with Play anyway (the condition that
+crashed it) and three loads of a save and a new game in a row, no crash.

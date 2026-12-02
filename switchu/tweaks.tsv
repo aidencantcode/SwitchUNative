@@ -7,4 +7,4 @@
 01006C5015E84000	SwitchUNative	New profile (Unity 2020.3): built on the phone by the installer, boots to its menu; up to 120 fps with display pacing
 010066101A55A000	SwitchUNative	New profile (Unreal Engine 4): its encrypted pak opened and its LZ4 shader archives decoded on the PC; boots to its title screen; up to 120 fps with display pacing
 010044700DEB0000	SwitchUNative	New profile (AnvilNext): a .forge archive reader for the shader split, Black Flag and Rogue; up to 120 fps with display pacing; not run on a device yet
-010019A01E2F2000	SwitchUNative	New profile (Retro's engine): 248,405 shaders; plays at 60 fps on an Odin 3, every effect drawn; capped at 60 (it steps once a frame: 120 doubled its speed)
+010019A01E2F2000	SwitchUNative	New profile (Retro's engine): 248,405 shaders; plays at 60 fps on an Odin 3, every effect drawn; a patch for a loading crash (its GPU timer query pool); capped at 60 (it steps once a frame: 120 doubled its speed)
