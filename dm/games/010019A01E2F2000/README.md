@@ -9,8 +9,10 @@ and copied to the phone, it boots through its logo movie and a loading screen to
 frames), 2.6 GB. The first run skipped the pipeline prewarm (Play anyway: 124,180 pipelines, about 2.5 hours on Turnip), so a new scene compiles
 its pipelines as it first shows. In play the graphics and every effect draw correctly; long play, audio and later areas are not checked yet.
 
-The game reads a texture builder's swizzle back (`nvnTextureBuilderGetSwizzle`), which Peanuts Native's NVN layer lacked; SwitchUNative carries Banana
-Native's implementation (`dm/gfx/nvn/hle_nvn.c`, marked SWITCHU).
+The game asks for a texture builder's swizzle back (`nvnTextureBuilderGetSwizzle`), which Peanuts Native's NVN layer does not implement (a `[RED]` line
+each time; the outputs stay as the game left them). It stays that way on purpose: with Banana Native's implementation (identity R G B A when unset)
+the game crashed twice in a row about 30 s into loading, at `main+0x11204c`, a stack pop with an empty stack in a time-sliced queue (`main+0x1121d0`);
+without it, the same start ran on and the owner's first session played into gameplay (2026-12-03).
 
 ## Builds
 
