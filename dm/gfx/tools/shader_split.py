@@ -2626,11 +2626,16 @@ def raw_shaders(d, label, known=()):
                 code_of[c] = code
     built = adrp_targets(d, min(ctls) - 0x100000, max(ctls) + 0x100000) if any(c not in code_of for c in ctls) else {}
     out, taken = [], []   # PEANUTS(upstream-candidate): taken: the control sections and code areas of the programs taken
+    # SWITCHU(upstream-candidate): a headerless compute code area is checked by its length only, so with no record and no built address every neighbour of its control section
+    # passes (The Elder Scrolls V: Skyrim's main+0x20cfa60, thread group 8x1x1, 0x200 bytes: the unpadded end +0x848, the padded +0x850 and the 0x200 bytes before all did). Such a
+    # control section waits in torn; after the rest, when every program this file gave sits right at its control section's end, unpadded (Skyrim's main: 50 of 50, back to back),
+    # that neighbour is its code area too, the one the game asks for in its opening (a76fe13a8630d619). Else it is left out as before
+    torn, at_end = [], [0, 0]
     for c in ctls:
         nctl, n = struct.unpack_from('<I', d, c + 0x20)[0], struct.unpack_from('<I', d, c + 0x704)[0]
         ctl, why = d[c:c + nctl], 'no code area: no data record points at one, and the code builds the address of none right after or right before it'
         near = lambda k: min(abs(a - b) for a in built[k] for b in built[c])   # how close the code builds this code area's address to the control section's
-        neigh = ((c + nctl + 15) & ~15, c - n)
+        neigh = tuple(dict.fromkeys(((c + nctl + 15) & ~15, c + nctl, c - n)))   # SWITCHU(upstream-candidate): c + nctl, the code area unpadded right at the section's end (Skyrim's main+0x20dfcf0, see raws below)
         cand = [code_of[c]] if c in code_of else sorted((k for k in neigh if k in built and c in built and near(k) < 0x400), key=near)
         chosen = c in code_of or bool(cand)   # where the code area is comes from the code, not from which neighbour looks right
         if not cand:
@@ -2643,21 +2648,29 @@ def raw_shaders(d, label, known=()):
             if st and not check(label, st, ctl, code):
                 found.append((st, code, k))
                 if chosen: break
+        if not chosen and len(found) > 1 and any(k == c + nctl for _, _, k in found): torn.append((c, nctl, n, ctl, found, why)); continue   # SWITCHU: settled by the layout below
         if not chosen and len(found) != 1: found = []   # both neighbours pass the checks, so which one the control section owns stays unknown
-        for st, code, k in found: out.append((f'{label}#RAW@{c:#x}', st, ctl, code)); taken += [(c, c + nctl), (k, k + n)]; why = None
+        for st, code, k in found: out.append((f'{label}#RAW@{c:#x}', st, ctl, code)); taken += [(c, c + nctl), (k, k + n)]; at_end[k == c + nctl] += 1; why = None
         if why: print(f'[RED] {label} control section @{c:#x}: {why}; left out', flush=True)
     for c in raws:
         nctl, n = struct.unpack_from('<I', d, c + 0x20)[0], struct.unpack_from('<I', d, c + 0x704)[0]
         if any(a <= c < b for a, b in taken) or not 0x760 <= nctl <= len(d) - c or not 0x80 <= n <= len(d) - c: continue   # inside a program already taken, or lengths no control section has
         ctl = d[c:c + nctl]
         found = []
-        for k in ((c + nctl + 15) & ~15, c - n):
+        # SWITCHU(upstream-candidate): also the code area right at the control section's end, unpadded: The Elder Scrolls V: Skyrim's two offline programs in main
+        # (control main+0x20dfcf0 / +0x20e06d1, code areas at +0x7d1 after each, a vertex and a pixel shader the game asks for at its start) are packed back to back
+        for k in dict.fromkeys(((c + nctl + 15) & ~15, c + nctl, c - n)):
             if not 0 <= k or k + n > len(d) or CTL_MAGIC in d[k:k + n]: continue
             code = d[k:k + n]; st = glslc_stage(ctl, code)
             if st and not check(label, st, ctl, code): found.append((st, code, k))
         if len(found) != 1: continue   # no neighbour passes, or both do: taken only when exactly one passes, as for an aligned control section, and left out in silence
         st, code, k = found[0]
-        out.append((f'{label}#RAW@{c:#x}', st, ctl, code)); taken += [(c, c + nctl), (k, k + n)]
+        out.append((f'{label}#RAW@{c:#x}', st, ctl, code)); taken += [(c, c + nctl), (k, k + n)]; at_end[k == c + nctl] += 1
+    for c, nctl, n, ctl, found, why in torn:   # SWITCHU(upstream-candidate): the layout every other program of this file has, see torn above
+        end = [(st, code, k) for st, code, k in found if k == c + nctl]
+        if at_end[1] >= 8 and not at_end[0] and end and not any(a < c + nctl + n and c < b for a, b in taken):
+            st, code, k = end[0]; out.append((f'{label}#RAW@{c:#x}', st, ctl, code)); taken += [(c, c + nctl), (k, k + n)]
+        else: print(f'[RED] {label} control section @{c:#x}: {why}; left out', flush=True)
     return nx + out   # PEANUTS(upstream-candidate): nx
 
 ONEPACK = b'ONEPACK\0'
@@ -3726,7 +3739,11 @@ def scan_blob(d, label, out, depth=0, left=None):
     if NEEDLE in d: out.extend(needle_shaders(d, label))
     if SUMO_NX in d or NVNSH in d: out.extend(sumo_shaders(d, label))
     # PEANUTS(upstream-candidate): Big Ant Studios' shader blob (Tiebreak), read only where no other reader found a shader and the blob holds no BNSH file or GLSLC output, so other games' tables stay as they were
-    if len(out) == had and CTL_MAGIC in d and b'BNSH\0\0\0\0' not in d and b'\x91\x68\x86\x19' not in d: out.extend(bigant_shaders(d, label))
+    # SWITCHU(upstream-candidate): not in a game's code: Big Ant's records are in one RomFS file (Tiebreak). The Elder Scrolls V: Skyrim's main holds offline programs
+    # whose words read as such records by chance, and the reader paired 48 control sections with other programs' code areas (main+0x20dfcf0, a vertex shader whose code
+    # area follows it, as a pixel shader with another), keys the game never asks for; raw_shaders reads them from main by their own layout instead
+    if len(out) == had and CTL_MAGIC in d and b'BNSH\0\0\0\0' not in d and b'\x91\x68\x86\x19' not in d and not label.split('@')[0] in ('main',) and not label.startswith('main/'):
+        out.extend(bigant_shaders(d, label))
 
 def group(label):
     """source group (second half of the package file name)"""
