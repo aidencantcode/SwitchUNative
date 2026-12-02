@@ -2108,7 +2108,9 @@ static void pp_prepare(void) {
     g_pp_total = (uint32_t)(g_npairs - g_pp_base_pairs) + (uint32_t)(g_nlearn - g_pp_base_learn);
     if (!g_pp_total) return;
     pg_open();
-    int nt = VKA_ENV("DM_VK_PSO_PREP_THREADS", 4); nt = nt < 1 ? 1 : nt > PP_MAXT ? PP_MAXT : nt;
+    // SWITCHU: nothing else runs while the game waits behind "Preparing shaders", so the step takes every core but two (6 on an 8-core phone; at least 4)
+    long ncpu = sysconf(_SC_NPROCESSORS_ONLN); int def = ncpu > 6 ? (int)ncpu - 2 : 4;
+    int nt = VKA_ENV("DM_VK_PSO_PREP_THREADS", def); nt = nt < 1 ? 1 : nt > PP_MAXT ? PP_MAXT : nt;
     uint64_t t0 = now_ns(), last = t0;
     VLOG("preparing shaders: the shader parts of %u programs (%u of the profile, %u set by the game in earlier runs) on %d threads, before the game starts", g_pp_total,
          (unsigned)(g_npairs - g_pp_base_pairs), (unsigned)(g_nlearn - g_pp_base_learn), nt);

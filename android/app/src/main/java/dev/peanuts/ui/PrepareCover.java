@@ -35,10 +35,17 @@ public final class PrepareCover extends FrameLayout {
     private final BananaBackgroundView back;
 
     private boolean skipped, closed;
+    // SWITCHU: the whole job across starts. The host counts only what is left (what earlier starts prepared stays in the cache and is not counted again),
+    // so the screen keeps the largest count it saw for this game and driver and shows the work done of that: a stop with Play anyway or Close does not
+    // look like starting over
+    private final android.content.SharedPreferences prepPrefs;
+    private final String prepKey;
 
     /** driver: the GPU driver's name as the settings show it, null for the system's; playAnyway: the step stops and the game starts; close: the game is left */
     public PrepareCover(Activity a, String titleId, String name, String driver, Runnable playAnyway, Runnable close) {
         super(a);
+        prepPrefs = a.getSharedPreferences("switchu_prepare", Context.MODE_PRIVATE);   // SWITCHU
+        prepKey = "full_" + titleId + "_" + (driver == null ? "" : driver.replaceAll("[^A-Za-z0-9._-]", "_"));
         setClickable(true);   // nothing under it takes a touch
         setBackgroundColor(PUi.col(a, R.color.bn_bg));
         back = new BananaBackgroundView(a);
@@ -129,10 +136,13 @@ public final class PrepareCover extends FrameLayout {
     public void set(int done, int total) {
         if (total <= 0 || skipped) return;
         if (done > total) done = total;
-        bar.setMax(total);
-        bar.setProgress(done);
-        count.setText(PUi.joined("Preparing shaders", String.format(Locale.US, "%,d of %,d", done, total), (int) (100L * done / total) + "%"));
-        peanut.open(done / (float) total);
+        int full = prepPrefs.getInt(prepKey, 0);   // SWITCHU: the whole job, from the first start that counted it
+        if (total > full) { full = total; prepPrefs.edit().putInt(prepKey, full).apply(); }
+        int all = full - total + done;   // prepared before this start, and in it
+        bar.setMax(full);
+        bar.setProgress(all);
+        count.setText(PUi.joined("Preparing shaders", String.format(Locale.US, "%,d of %,d", all, full), (int) (100L * all / full) + "%"));
+        peanut.open(all / (float) full);
     }
 
     @Override protected void onDetachedFromWindow() { back.setRunning(false); super.onDetachedFromWindow(); }
