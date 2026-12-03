@@ -376,6 +376,7 @@ EXPECTED = {
     '01000A10041EA000': ('The Elder Scrolls V: Skyrim', 'limit', '-', 'own,60,45,40,30,20', 'own,90,60,45,40,30,20', 'own,120,90,60,45,40,30,20', '-', 'high'),
     # SWITCHU: Little Nightmares III in SwitchUNative's game list (2026-12-02)
     '010066101A55A000': ('Little Nightmares III', 'limit', '-', 'own,60,45,40,30,20', 'own,90,60,45,40,30,20', 'own,120,90,60,45,40,30,20', '-', 'high'),
+    '01009970122E4000': ('Borderlands 3', 'limit', '-', 'own,60,45,40,30,20', 'own,90,60,45,40,30,20', 'own,120,90,60,45,40,30,20', '-', 'high'),
 }
 
 if __name__ == '__main__':
