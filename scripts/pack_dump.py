@@ -145,7 +145,9 @@ def nup_scan(path):
     code = [p for p in base + sorted((p for p in n.packages if p.kind == nup.UPDATE), key=lambda p: -p.version) if p.exefs != nup.NONE and (pkg(p) / 'exefs/main.npdm').is_file()]
     if not code: raise Error(f'{path}: no package with exefs/main.npdm (neither the base nor an update)')
     app = program_id(pkg(code[0]) / 'exefs/main.npdm')
-    if app & 0xFFF: raise Error(f'{path}: base program ID {app:016X} is not a base title ID')   # a NUP file holds program 0 only (no program index in its packages)
+    # SWITCHU(upstream-candidate): or program n > 0 of a multi-program application, imported alone (nximport NX_PROGRAM_INDEX=<n>: Assassin's Creed The Rebel Collection's
+    # program 1, 010044700DEB0001, the game its menu starts); its packages carry the application's add-ons, which dlc_index relates without the program byte
+    if app & 0xF00: raise Error(f'{path}: base program ID {app:016X} is not a base title ID')   # a NUP file holds program 0 only (no program index in its packages)
     vers = {p.version: pkg(p) for p in n.packages if p.kind == nup.UPDATE}
     if not any(p.romfs != nup.NONE for p in n.packages if p.kind in (nup.BASE, nup.UPDATE)): raise Error(f'{path}: no RomFS in the base or an update')
     dlc = {}
@@ -153,7 +155,7 @@ def nup_scan(path):
         if p.kind != nup.ADDON: continue
         if not 0 < (index := dlc_index(p.title_id, app)) <= 2000: raise Error(f'{path}: add-on {p.title_id:016X} is not a DLC of {app:016X}')
         if p.romfs == nup.NONE: raise Error(f'{path}: add-on {p.title_id:016X} has no RomFS')
-        dlc[app + 0x1000 + index] = pkg(p, '/romfs')
+        dlc[(app & ~0xFF) + 0x1000 + index] = pkg(p, '/romfs')   # SWITCHU: the application's add-on ID (app is program n's for a program imported alone)
     if str(n.path).endswith('.nsp'):   # NSP Box writes each DLC, and each version of the game, as an NSP of its own: the ones beside the game's that are of it (found by their content, whatever they are called)
         for f in sorted(Path(n.path).parent.glob('*.nsp')):
             if str(f) == n.path: continue

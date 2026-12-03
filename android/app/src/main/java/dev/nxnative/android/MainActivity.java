@@ -581,6 +581,7 @@ public final class MainActivity extends Activity {
         Updater.resume(this);   // back from "Install unknown apps" with an update download waiting
         dev.peanuts.ui.LibrarySettings.resume(this);   // PEANUTS: back from Android's All files access page: a firmware folder picked before the access is read now (GitHub issue #42)
         ExitWatch.resume(this);
+        ExecProgram.resume(this);   // SWITCHU: a game that asked for another of its programs (nn::oe::ExecuteProgram) starts it now
         updateTick();   // a game that ended unexpectedly: "The game stopped unexpectedly", once (and every 2 s while a game runs and Home shows)
     }
 

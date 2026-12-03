@@ -900,9 +900,13 @@ int nx_container_titles(NxContainer *c, NxTitle **out, int *count) {
         t.title_id = u64(b); t.version = u32(b + 8); int type = b[0xC]; uint16_t ext = u16(b + 0xE), cc = u16(b + 0x10);
         t.kind = type == 0x80 ? 0 : type == 0x81 ? 1 : type == 0x82 ? 2 : -1;
         t.app_id = t.kind == 0 ? t.title_id : (ext >= 8 && cf->size >= 0x28 ? u64(b + 0x20) : 0);
+        // SWITCHU(upstream-candidate): NX_PROGRAM_INDEX=<n> takes program n's Program and Control NCAs (a record's +0x37, its id offset) of a multi-program application
+        // (Assassin's Creed The Rebel Collection: program 0 is its menu, which starts program 1, the game, with nn::oe::ExecuteProgram); unset, the first records as before
+        const char *pis = getenv("NX_PROGRAM_INDEX"); int pidx = pis && *pis ? atoi(pis) : -1;
         for (uint32_t k = 0; k < cc; k++) {
             size_t ro = 0x20 + ext + 0x38 * k; if (ro + 0x38 > cf->size) break;
             const uint8_t *r = b + ro; int ct = r[0x36];
+            if (pidx >= 0 && (ct == 1 || ct == 3) && r[0x37] != pidx) continue;
             // a record: the content's SHA-256 (0x20), its NCA id (0x10), its size (6 bytes), its type
             uint64_t sz = 0; for (int q = 5; q >= 0; q--) sz = sz << 8 | r[0x30 + q];
             if (ct == 1 && !t.program[0]) { hexid(t.program, r + 0x20); memcpy(t.program_sha, r, 32); t.program_size = sz; }

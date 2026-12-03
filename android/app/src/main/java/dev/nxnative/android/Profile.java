@@ -45,7 +45,8 @@ final class Profile {
     int fpsLimitMax = 60;   // launcher-only opt-in to higher caps; does not change the runtime profile ABI
     int fpsTarget;   // PEANUTS: game.tsv fps_target (build.gradle fpsTargetOf), 0 without one: the host's default target, which a game without a frame limit starts at until the player picks a cap (Prefs.fpsCap)
     boolean thermalCap;   // PEANUTS: game.tsv thermal_cap 1: the launcher passes DM_THERMAL_CAP=1 (rates above 30 hold 30 while the phone is hot; hle_nvn.c thermal_capped)
-    String fpsHighNote = "";   // SWITCHU: game.tsv fps_high_note, the warning shown with caps above 60 (Prefs.highNote)
+    String fpsHighNote = "";
+    boolean execProgram;   // SWITCHU: game.tsv exec_program on, ExecuteProgram handed to the launcher (ExecProgram)   // SWITCHU: game.tsv fps_high_note, the warning shown with caps above 60 (Prefs.highNote)
     private String threadTuning = "";   // PEANUTS: semicolon-separated model and main Build ID pairs from android_thread_tuning.
     String fpsRates = "";   // PEANUTS: "40,45" when every Android build's main has an engine row of a rate kind (hle_fpslock.c k_locks, build.gradle fpsRatesOf): the fps_target list offers them too (FrameRateCaps.targetCaps)
     boolean drs;   // game.tsv has drs_ctl rows (build.gradle drsOf): the host can steer the game's dynamic resolution (Prefs.drsGame)
@@ -695,6 +696,7 @@ final class Profile {
             p.localPlay = c.length > 45 ? c[45] : "";   // PEANUTS: local_play (Peanuts Local)
             p.threadTuning = c.length > 46 ? c[46] : "";   // PEANUTS: android_thread_tuning
             p.fpsHighNote = c.length > 47 ? c[47].trim() : "";   // SWITCHU: fps_high_note
+            p.execProgram = c.length > 48 && "1".equals(c[48].trim());   // SWITCHU: exec_program
             out.add(p);
         }
         return Collections.unmodifiableList(out);

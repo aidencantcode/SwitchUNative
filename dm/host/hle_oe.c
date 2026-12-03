@@ -109,14 +109,39 @@ HLE_FORCE("_ZN2nn2oe15EnableRecordingEv", "video recording switch; the host has 
 // Applet resource user ID (ARUID, the number am assigns to this process): the host has no am, and the SDK's own getter returns 0. SDK 20's OpenAudioRenderer (the CPU rendering + manual execution path, sdk+0x221730)
 //   aborts when it gets 0 (The Legend of Zelda: Breath of the Wild 1.9.0); SDK 16 did not check. Report a fixed non-zero ID, used only as an identifier
 HLE_FORCE("_ZN2nn6applet23GetAppletResourceUserIdEv", "applet resource user ID; the host returns a fixed non-zero value", uint64_t, h_applet_Aruid, void) { return 0x80; }
-// Launch parameter (present only when another program launched this one with one; returns bool): the host never passes one
-HLE_FORCE("_ZN2nn2oe21TryPopLaunchParameterEPmPvm", "launch parameter: none", unsigned, h_oe_PopLaunchParam, size_t *out, void *buf, size_t n) { (void)buf; (void)n; if (out) *out = 0; return 0; }
+// Launch parameter (present only when another program launched this one with one; returns bool). SWITCHU(upstream-candidate): DM_LAUNCH_PARAM=<hex>, the bytes the program
+// before this one handed to ExecuteProgram (the launcher passes them on, see ExecuteProgram below), popped once; unset, none as before
+static int hexval(int c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; }
+HLE_FORCE("_ZN2nn2oe21TryPopLaunchParameterEPmPvm", "launch parameter: the one DM_LAUNCH_PARAM hands on, popped once, else none", unsigned, h_oe_PopLaunchParam, size_t *out, void *buf, size_t n) {
+    static _Atomic int popped; const char *h = getenv("DM_LAUNCH_PARAM");
+    if (out) *out = 0;
+    if (!h || !*h || atomic_exchange(&popped, 1)) return 0;
+    size_t len = strlen(h) / 2, k = 0;
+    for (; k < len && k < n; k++) { int a = hexval(h[2 * k]), b = hexval(h[2 * k + 1]); if (a < 0 || b < 0) break; ((uint8_t *)buf)[k] = (uint8_t)(a << 4 | b); }
+    if (out) *out = k;
+    LOG("oe::TryPopLaunchParameter: %zu bytes handed on from the program before (of %zu)", k, len);
+    return 1;
+}
 // Tears of the Kingdom (SDK 20.5.22): the index of the program that launched this one in a multi-program application. The SDK asks the applet proxy, which the host never opens
-// (null read in applet::GetPreviousProgramIndex right after the window setup); -1 = launched from the home menu
-HLE_FORCE("_ZN2nn2oe23GetPreviousProgramIndexEv", "previous program index: launched from HOME, -1", int, h_oe_PrevProgram, void) { return -1; }
-// Launch another program of a multi-program application (Octopath Traveler 0 imports it); on hardware it does not return. The host has only this program: logged, and the game carries on
-HLE_FORCE_BIG("_ZN2nn2oe14ExecuteProgramEiPKvm", "launch another program of the application: the host runs only this one (logged)", void, h_oe_ExecProgram, int index, const void *param, size_t n) {   // PEANUTS: on the big host stack, as it logs (Resident Evil 4 crashed going to Home: the log line ran a game thread off its stack)
-    (void)param; LOG("[RED] oe::ExecuteProgram(%d, %zu bytes of parameters): the host runs only this program; the game carries on", index, n);
+// (null read in applet::GetPreviousProgramIndex right after the window setup); -1 = launched from the home menu. SWITCHU: DM_PREV_PROGRAM=<n> when the launcher started this
+// program for another's ExecuteProgram
+HLE_FORCE("_ZN2nn2oe23GetPreviousProgramIndexEv", "previous program index: DM_PREV_PROGRAM, else launched from HOME, -1", int, h_oe_PrevProgram, void) {
+    const char *p = getenv("DM_PREV_PROGRAM"); return p && *p ? atoi(p) : -1;
+}
+// Launch another program of a multi-program application (Octopath Traveler 0 imports it); on hardware it does not return. The host has only this program: logged, and the game carries on.
+// SWITCHU(upstream-candidate): with DM_EXEC_REQUEST=<file> (the launcher sets it for a profile with exec_program) the request is written there ("index=<n>", "param=<hex>",
+// "from=<this program's index>") and the host exits as on SIGTERM; the launcher then starts program n with the parameter (DM_LAUNCH_PARAM) as the console does. Assassin's Creed
+// The Rebel Collection: program 0 is its menu, and picking Black Flag or Rogue executes program 1
+HLE_FORCE_BIG("_ZN2nn2oe14ExecuteProgramEiPKvm", "launch another program of the application: handed to the launcher with DM_EXEC_REQUEST, else logged", void, h_oe_ExecProgram, int index, const void *param, size_t n) {   // PEANUTS: on the big host stack, as it logs (Resident Evil 4 crashed going to Home: the log line ran a game thread off its stack)
+    char hx[2 * 4096 + 1]; size_t k = 0; for (; k < n && k < 4096; k++) snprintf(hx + 2 * k, 3, "%02x", ((const uint8_t *)param)[k]); hx[2 * k] = 0;
+    const char *req = getenv("DM_EXEC_REQUEST");
+    if (!req || !*req) { LOG("[RED] oe::ExecuteProgram(%d, %zu bytes of parameters %.192s): the host runs only this program; the game carries on", index, n, hx); return; }
+    LOG("oe::ExecuteProgram(%d, %zu bytes of parameters %.192s): handed to the launcher (%s)", index, n, hx, req);
+    FILE *f = fopen(req, "w");
+    if (!f) { LOG("[RED] oe::ExecuteProgram: cannot write %s; the game carries on", req); return; }
+    const char *me = getenv("DM_PROGRAM_INDEX");
+    fprintf(f, "index=%d\nparam=%s\nfrom=%d\n", index, hx, me && *me ? atoi(me) : 0); fclose(f);
+    dm_host_shutdown("ExecuteProgram");
 }
 HLE_FORCE("_ZN2nn2oe16DisableRecordingEv", "video recording switch; the host has no system recording", void, h_oe_DisableRec, void) {}
 // Silence the game's sound in system video captures (through am; FINAL FANTASY RESONANCE imports both): the host records nothing
