@@ -27,6 +27,9 @@ mem_reserve	0x100000000
 mem_alias	0x10000000
 mem_stack	0x10000000
 app_pool	0xCD500000
+# SWITCHU: the rewritten modules (106 MB) are larger than the default 64 MB of used memory: the game sizes its heap as total - used, and on the first run on an Odin 3
+# SetHeapSize(0xc9400000) + modules 0x6a00000 went past the pool and nninitStartup aborted (Break at sdk+0x389994, 2026-12-03); 108 MB here
+mem_used	0x6c00000
 # the NPDM declares 0 MB of system resource: IsVirtualAddressMemoryEnabled is false, as on Horizon (Big Brain Academy: Brain vs. Brain sets a heap only then)
 sys_resource	0x0
 
@@ -39,3 +42,8 @@ shader_note	Assassin's Creed The Rebel Collection shaders
 present_interval	display
 fps_limit	60
 fps_limit_max	120
+
+# ---- Programs ----
+# SWITCHU: picking Black Flag or Rogue in this menu runs nn::oe::ExecuteProgram(1, <81 bytes>): with the key the host hands the request to the launcher (DM_EXEC_REQUEST,
+# hle_oe.c), which starts program 1 (010044700DEB0001, its own profile and pack) with that parameter; without it the menu carried on and hit a trap (SIGILL at main+0x13a08dc)
+exec_program	on

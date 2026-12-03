@@ -1,0 +1,46 @@
+# SWITCHU: Assassin's Creed The Rebel Collection, program 1: the game its menu (program 0, 010044700DEB0000) starts with nn::oe::ExecuteProgram when Black Flag or Rogue
+# is picked. Imported alone (nximport NX_PROGRAM_INDEX=1) into a .nup of its own; the launcher starts it for the menu's request (exec_program) with the menu's parameter.
+# Its save and add-ons are the application's (pack.tsv application row). Made from build_ipa_from_nsp.py's provisional profile and program 0's (2026-12-03)
+
+# ---- Identity ----
+title_id	010044700DEB0001
+program_id	010044700DEB0001
+
+# ---- App ----
+name	Assassin's Creed The Rebel Collection (game)
+ipa	ACRebelCollection1.ipa
+app_category	public.app-category.action-games
+
+# ---- Versions ----
+build	v0	1.0.0	main=3def0e36aa8c659218c86f040cba74e0	sdk=3ae34e689d7a35f13cbf42bfd672af8b
+package	v0
+shader_versions	v0
+
+# ---- Files ----
+modules	main sdk
+romfs_marker	videos/secretfiles/Cross.bik
+zip_store	.bik:.bk2:.forge:.pck:.metallib
+
+# ---- Memory ----
+# as program 0's: a 3328 MB heap region; its rewritten modules are 114 MB (0x7200000), more than program 0's: with program 0's 108 MB here Rogue's first start
+# aborted in nninitStartup (SetHeapSize 0xc6800000 + modules 0x7200000 > app pool, Break at sdk+0x389994, 2026-12-03); 116 MB
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+mem_used	0x7400000
+sys_resource	0x0
+
+# ---- Shader split ----
+# program 0's tables: the shaders are in the game's data (program 0's RomFS, Black Flag) and its add-on (Rogue)
+shader_groups	/aoc/=rogue /DataNX=blackflag
+shader_note	Assassin's Creed The Rebel Collection shaders
+
+# ---- Graphics ----
+present_interval	display
+fps_limit	60
+fps_limit_max	120
+
+# ---- Programs ----
+# the program it was started for can hand back to the menu (ExecuteProgram 0)
+exec_program	on
