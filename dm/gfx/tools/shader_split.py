@@ -50,6 +50,8 @@
 #   · Frostbite (EA SPORTS FC 27): the CompiledBytecode resources of the bundles its superbundle tables (.toc) list, in its cas files (Oodle Leviathan, decoded by the game's own decoder in the
 #       Mac host), each a VNVN record with one code area and control section (frostbite.py), see frostbite_jobs and frostbite_shaders
 #   · PDAT (the engine with the namespace phx, Kirby Air Riders): flatbuffer records tagged PMAP, zstd frames in the .dat archives, each holding a program's control sections and code areas, see pdat_jobs and pdat_shaders
+#   · id Tech 7 (DOOM Eternal): the renderProgResource entries of its .resources containers (IDCL, Oodle Kraken, decoded by the ooz worker or the game's own decoder),
+#       each scanned as a blob; the other containers and the .streamdb streams hold no shaders and are not read (SWITCHU, idcl.py), see idcl_jobs and idcl_shaders
 #   · Unreal Engine 3 (Batman: Arkham Knight): shader records in its global shader cache (BMSG) and in the packages (the combined shader cache), whose compressed chunks are Oodle blocks decoded by the game's own decoder in the Mac host, see ue3_body and ue3_shaders
 #   - HVP (Blobfish's Godot 3.6 builds, Brotato): {code length, control length, code area, control section} records in the SERZ shader packages (.zfx) of boot.hvp (LZO1X entries),
 #       vertex i paired with pixel i, see hvp.py and hvp_shaders   PEANUTS
@@ -2810,6 +2812,44 @@ def frostbite_shaders(path, rel, ents, out):
             if why: print(f'[RED] {label}: {why}; left out', flush=True); continue
             out.append((label, st, ctl, code))
 
+# SWITCHU(upstream-candidate) begin: id Tech 7's resource containers (idcl.py)
+IDCL_RES = 'id Tech resources'
+def idcl_jobs(files, parts=64):
+    """id Tech 7 (DOOM Eternal): its NVN programs are the renderProgResource entries of its .resources containers (6,008 in three of 96 in 1.15). → ([(container
+    path, rel, (IDCL_RES, ((index, type, name, offset, stored size, size, compression), …))), …] in about equal stored sizes, the paths taken: every IDCL container
+    and .streamdb stream (33 GB of textures, meshes and sounds that hold no shaders)"""
+    import idcl
+    jobs, taken, ents = [], set(), []
+    for p, r in files:
+        if not p.endswith(('.resources', '.streamdb')): continue
+        with open(p, 'rb') as f: head = f.read(8)
+        if head == idcl.STREAMDB: taken.add(p); continue
+        if head[:4] != idcl.MAGIC: continue
+        taken.add(p)
+        try: ents += [(p, r, e) for e in idcl.entries(p) if e[1] == idcl.RENDER_PROG]
+        except idcl.Error as e: red(f'{e} (its shaders are left out)')
+    step = sum(e[4] for _, _, e in ents) / parts if ents else 0
+    cur, size, at = [], 0, None
+    for p, r, e in ents:
+        if cur and p != at[0]: jobs.append((at[0], at[1], (IDCL_RES, tuple(cur)))); cur, size = [], 0
+        cur.append(e); size += e[4]; at = (p, r)
+        if size >= step: jobs.append((p, r, (IDCL_RES, tuple(cur)))); cur, size = [], 0
+    if cur: jobs.append((at[0], at[1], (IDCL_RES, tuple(cur))))
+    return jobs, taken
+
+def idcl_shaders(path, rel, ents, out):
+    """A range of one container's renderProgResource entries (idcl_jobs), each decoded (Oodle Kraken) and scanned as a blob: a parameter table, then the
+    program's GLSLC outputs (read whole, as scan_whole does). Labels: /<container>#<entry index>:<program name>"""
+    import idcl
+    with open(path, 'rb') as f:
+        for i, _, name, off, stored, size, comp in ents:
+            label = f'/{rel}#{i}:{name}'
+            try: d = idcl.read(f, off, stored, size, comp, oodle, label)
+            except idcl.Error as e: print(f'[RED] {e}; left out', flush=True); continue
+            n = len(out); scan_blob(d, label, out)
+            if len(out) == n: out += glslc_shaders(d, label, need=False)   # whole GLSLC outputs (magic 0x19866891), as scan_whole reads them
+# SWITCHU(upstream-candidate) end
+
 def smash_arc_jobs(files, parts=128):
     """Super Smash Bros. Ultimate's data.arc (17.6 GB, smash_arc.py): the game's current files, in ranges of about equal stored size. → ([(path, rel, entries), …], the paths taken)"""
     import smash_arc
@@ -4395,6 +4435,9 @@ def scan_file_in(args):
     if len(args) > 2 and args[2][0] == UE_IO:   # export bundles of an IoStore container beside such a pak (ue_legacy_jobs)
         lost = ue_io_shaders(path, rel, args[2][1], found, *args[2][2:])
         return rel, uniq_keys(found), var_pairs(found), lost or trees
+    if len(args) > 2 and args[2][0] == IDCL_RES:   # SWITCHU(upstream-candidate): renderProgResource entries of an id Tech 7 container (idcl_jobs)
+        idcl_shaders(path, rel, args[2][1], found)
+        return rel, uniq_keys(found), var_pairs(found), trees
     if len(args) > 2 and args[2][0] == FB_CAS:   # CompiledBytecode resources of a Frostbite cas file (frostbite_jobs)
         frostbite_shaders(path, rel, args[2][1], found)
         return rel, uniq_keys(found), var_pairs(found), trees
@@ -5296,12 +5339,13 @@ def scan_jobs(files, want=None, mains=(), nros=()):
     zp_jobs, zips = zip_jobs(by_head)
     ah_jobs, arhs = arh_jobs(files)   # Monolith's ARH1/ARD archives and embedded XBC1/HCPS programs
     fb_jobs, fbs = frostbite_jobs(files)   # EA SPORTS FC 27's Frostbite bundles, Oodle Leviathan decoded by the game's own decoder in the Mac host
+    id_jobs, idcls = idcl_jobs(files)   # SWITCHU(upstream-candidate): DOOM Eternal's id Tech 7 containers, Oodle Kraken
     pd_jobs, pdats = pdat_jobs(by_head)
     mv_jobs, mvgls = mvgl_jobs(by_head)   # PEANUTS: Digimon Story Time Stranger's 64-bit MVGL archives
     tt_jobs, tts = ttdat_jobs(by_head)   # PEANUTS: LEGO CITY UNDERCOVER's TT Games DAT archives
     # PEANUTS: Schedule package ranges alongside other split jobs.
-    big += pak_jobs + tr_jobs + ue_jobs + bd_jobs + arc_jobs + pz_jobs + ck_jobs + d3_jobs + cr_jobs + zp_jobs + ah_jobs + fb_jobs + pd_jobs + mv_jobs + tt_jobs   # PEANUTS: + mv_jobs, + tt_jobs
-    files = [(p, r) for p, r in files if not linkdata_jobs(p, r) and p not in paks and p not in trp and p not in uep and p not in bdts and p not in arcs and p not in pkzs and p not in cpks and p not in d3s and p not in cras and p not in zips and p not in arhs and p not in fbs and p not in pdats and p not in mvgls and p not in tts]   # PEANUTS: and mvgls, and tts
+    big += pak_jobs + tr_jobs + ue_jobs + bd_jobs + arc_jobs + pz_jobs + ck_jobs + d3_jobs + cr_jobs + zp_jobs + ah_jobs + fb_jobs + pd_jobs + mv_jobs + tt_jobs + id_jobs   # PEANUTS: + mv_jobs, + tt_jobs; SWITCHU: + id_jobs
+    files = [(p, r) for p, r in files if not linkdata_jobs(p, r) and p not in paks and p not in trp and p not in uep and p not in bdts and p not in arcs and p not in pkzs and p not in cpks and p not in d3s and p not in cras and p not in zips and p not in arhs and p not in fbs and p not in pdats and p not in mvgls and p not in tts and p not in idcls]   # PEANUTS: and mvgls, and tts; SWITCHU: and idcls
     if want is not None: big, files = [j for j in big if j[1] in want], [f for f in files if f[1] in want]
     return big, files
 
