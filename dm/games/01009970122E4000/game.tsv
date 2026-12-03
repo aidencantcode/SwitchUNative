@@ -40,3 +40,11 @@ shader_note	Borderlands 3 shaders
 present_interval	display
 fps_limit	60
 fps_limit_max	120
+
+# ---- Textures ----
+# SWITCHU: the landscape: UE4 streams its heightmaps (uncompressed BGRA8) and layer arrays (2D_ARRAY BC5/ASTC) into SPARSE textures of CPU-accessible plain pools,
+# which the Android host did not follow, so the ground drew as spikes, black, magenta or flat white (docs/reference/rendering.md, "Uncompressed SPARSE plain-pool
+# textures and 2D_ARRAY mip copies stay zero or stale", found on this game). Blurry textures and flat lighting: Unreal's streaming pool (the Switch's budget)
+# dropped the top mips and lightmaps of what is in view; 1000 MB as DRAGON QUEST VII Reimagined's (2026-12-03)
+sparse_plain_all	on
+ue_texture_pool	1000

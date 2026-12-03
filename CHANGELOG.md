@@ -4,6 +4,20 @@ Each release is named after the Peanuts Native version it is built on: SwitchUNa
 [Peanuts Native 0.1.10](https://github.com/igawa6/peanuts-native/releases/tag/v0.1.10-1) with SwitchUNative's own changes, below.
 Everything Peanuts Native changed is in its own release notes.
 
+## 0.1.10, build 3
+
+### New games
+- **Borderlands 3** (update 1.0.3 and its six add-ons): a new profile. Plays on an AYN Odin 3 at 60 fps (GPU about 11 ms) with sharp textures, the right
+  lighting and the landscape drawn; the add-ons' stories are offered. Its Oodle-compressed shaders are decoded on the PC with the open-source ooz decoder.
+
+### Fixes
+- **Black lighting in some games**: a cube texture viewed as one cube read as nothing (NVN counts cubes, Vulkan faces); now it reads the whole cube.
+- `nn::vi::OpenDisplay` by name no longer crashes.
+- **Games made of several programs** (a menu that starts the game as another program): the launcher starts the program the game asks for, with its parameter.
+
+### On hold
+- Assassin's Creed The Rebel Collection: Black Flag plays, Rogue draws nothing; set aside for now.
+
 ## 0.1.10, build 2
 
 ### New games
