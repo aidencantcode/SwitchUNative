@@ -10,7 +10,12 @@ HLE_FORCE("_ZN2nn2vi10InitializeEv", "display service init; the host has no vi s
 HLE_FORCE("_ZN2nn2vi18OpenDefaultDisplayEPPNS0_7DisplayE", "open default display; the host returns a static object", Result, h_vi_OpenDisp, void **out) {
     *out = &g_display; return RES_OK;
 }
-HLE_FORCE("_ZN2nn2vi11CreateLayerEPPNS0_5LayerEPNS0_7DisplayE", "create layer; the host returns a static object", Result, h_vi_CreateLayer, void **out, void *disp) {
+// SWITCHU(upstream-candidate): the display opened by name (ListDisplays, then OpenDisplay("Default"): Assassin's Creed The Rebel Collection). The SDK's version calls through
+// the vi service object the host never made (SIGSEGV at +0xf4, a null load from the object its getter gave back); every name opens the one display the host has
+HLE_FORCE("_ZN2nn2vi11OpenDisplayEPPNS0_7DisplayEPKc", "open a display by name; the host returns its one static display object", Result, h_vi_OpenDispNamed, void **out, const char *name) {
+    LOG("vi::OpenDisplay \"%.32s\"", name ? name : "(null)"); *out = &g_display; return RES_OK;
+}
+HLE_FORCE("_ZN2nn2vi11CreateLayerEPPNS0_5LayerEPNS0_7DisplayE","create layer; the host returns a static object", Result, h_vi_CreateLayer, void **out, void *disp) {
     (void)disp; *out = &g_layer; return RES_OK;
 }
 // The overload with the layer's size (SDL3's Switch video driver, Absolum: 1920x1080 docked); the SDK's version calls through the vi service object the host never made (SIGSEGV at +0xe4).
