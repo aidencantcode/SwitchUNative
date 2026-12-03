@@ -1,9 +1,17 @@
 # DOOM Eternal (`0100B1A00D8CE000`)
 
 id Software's shooter on id Tech 7 (ported by Panic Button), for the Switch: SDK 12.3.1, NVN, Havok, Wwise. Modules `main` and `sdk`, and one NRO (`nro/Party.nro`).
-Update 1.15 (v983040). No add-ons in this profile (The Ancient Gods parts are separate titles). A profile of SwitchUNative's own: Peanuts Native has none for this title.
+Update 1.15 (v983040). A profile of SwitchUNative's own: Peanuts Native has none for this title. The Ancient Gods parts are separate titles.
 
-**Status (current): packed, not yet run (2026-12-03).** A provisional profile from the survey; the first start on a device is next.
+**Status (current): playable on the AYN Odin 2 with Turnip (2026-12-04).** The campaign and Horde mode run at a steady 30 fps, the Switch release's own rate.
+Some rectangular patches in lighting are still open (seen in a Horde cutscene).
+
+## Add-ons
+
+On the Switch the campaign itself is an add-on: index 3, "DOOM Eternal Campaign" (`0100B1A00D8CF003`). Indexes 1 and 2 are the pre-order and Deluxe
+bonuses, 4 and 5 the two DLC passes. The five add-on NSPs are ownership stubs of about 150 KB each, and the content is in the base RomFS. Without them the
+campaign shows a store upsell. Import them with the base and the update into a companion `.nup` (`nximport_cli ... nup`) in the game's folder, and give the pack one
+`aoc <index> <companion>.nup:addon/<add-on title ID>/romfs` row each in `pack.tsv`.
 
 ## Builds
 
@@ -23,4 +31,17 @@ Update 1.15 (v983040). No add-ons in this profile (The Ancient Gods parts are se
 
 ## Frame rate
 
-Display pacing, every cap from 20 to 120, 60 by default (provisional: the Switch release targets 30; to be checked on the device).
+The Switch's own pacing (`present_interval game`): the game asks for present interval 2, 30 fps. Its logic counts vsyncs. The first profile's display
+pacing (a 120 Hz tick, a 60 fps default limit) ran it at 40 to 60 fps and up to twice its speed. With interval 2 on a 60 Hz tick it holds 30 fps, and the
+sound's pace line reads the game clock at 0.99 of real time. A frame over 33 ms slows the game down rather than dropping a frame.
+
+## Performance
+
+- **Occlusion queries** (Game options › Count every object as visible, `DM_VK_NO_OCCLUSION`, recommended on Turnip): Horde gameplay counts about 3,000
+  samples-passed queries a frame, two in three reading 0. Each query cost the depth prepass time on Turnip, about 6.5 µs a draw over its roughly 2,500 draws.
+  With every report written 1, the Horde Progress screen's GPU frame went from 33 to 25 ms (1% low 17 to 30 fps). The replay's recording went from 33 to
+  24 ms a frame. Horde gameplay then took 19 ms of GPU a frame at a steady 30 fps. The GPU stays at its highest clock (1.1 GHz) through it (AYN Odin 2, 2026-12-04).
+- The depth prepass's split into parts of 150 draws (`DM_VK_CHUNK_PASS`) costs nothing measurable here: 20.3 ms of GPU a frame with and without it.
+- The costliest single step left is a full-screen pass (`f7d33c132df2a2f6` / `9ecbaaad2af0977e`, two colour targets and depth), 3.5 to 4 ms at 1280x720.
+- Per-draw uniform updates: almost every draw has an inline uniform update, and inside a render pass each one became a copy of the whole 64 KiB buffer
+  (about 160 MiB a frame). The shadow copy is now only the bytes the shader reads (`vka_ubuse.h`), and the replay's CPU time fell from about 75 ms to 13 to 23 ms a frame.

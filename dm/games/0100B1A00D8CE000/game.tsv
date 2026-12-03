@@ -23,8 +23,8 @@ zip_store	.bik:.bk2:.events:.lightdb:.nro:.pck:.resources:.snd:.streamdb:.wad:.m
 
 # ---- Memory ----
 # the NPDM declares 8 MB of system resource (virtual address memory) and main never sets a heap: a 5 GB block with a 4.375 GB alias region, where the game maps its memory itself
-mem_reserve	0x140000000
-mem_alias	0x118000000
+mem_reserve	0x428000000
+mem_alias	0x400000000
 mem_stack	0x10000000
 app_pool	0xCD500000
 # the NPDM declares 8 MB of system resource
@@ -35,7 +35,16 @@ shader_groups	/base/=base /virtualtextures/=virtualtextures /.nrr/=nrr /nro/=nro
 shader_note	DOOM Eternal shaders
 
 # ---- Graphics ----
-# SWITCHU: display pacing, every cap from 20 to 120, id Tech steps by measured time; 60 by default (2026-12-03)
-present_interval	display
-fps_limit	60
-fps_limit_max	120
+# SWITCHU: the Switch's own pacing. The game asks for present interval 2 (30 fps) and its logic counts vsyncs: display pacing with a 120 Hz tick and a 60 fps limit
+# ran it at 40-60 fps and up to twice its speed (AYN Odin 2, 2026-12-04). With interval 2 on a 60 Hz tick it holds 30 fps with the game clock at real time
+present_interval	game
+# SWITCHU: Horde gameplay counted about 3,000 samples-passed queries a frame on Turnip, two in three reading 0 (docs/reference/rendering.md, samples-passed reports that
+# read 0 on Turnip): with every report written 1 the GPU frame went from 33 to 25 ms on the Horde Progress screen (1% low 17 to 30 fps) and the replay from 33 to 24 ms of
+# recording a frame; Horde gameplay 19 ms GPU at a steady 30 (AYN Odin 2, Turnip, 2026-12-04)
+option	DM_VK_NO_OCCLUSION	Count every object as visible	Skips the game's occlusion queries: faster on Turnip, and nothing is hidden by a query that reads 0. Restart the game to apply.	restart
+recommend	driver.id=18	option.DM_VK_NO_OCCLUSION=on
+render_cond	on
+# SWITCHU: id Tech 7 streams its images (and Bink 2 its Y/Cb/Cr planes, decoded on the CPU) straight into CPU-visible pools, with no WriteTexels or copies: without
+# tex_flush_upload and tex_dirty_upload every such texture read 0, the menu composite came out black and the boot movie solid green (2026-12-03)
+tex_flush_upload	on
+tex_dirty_upload	on

@@ -39,7 +39,7 @@ class NoPath(Exception):
 
 
 # ---- what is taken from vk_android_build.py (a script: it refuses to be imported), by name, so each stays one copy
-BORROWED = ('key_int', 'type2_sampler', 'pack_module', 'write_library', 'is_lib', 'spirv_validator', 'SpirvValLib')
+BORROWED = ('key_int', 'type2_sampler', 'ubo_type2', 'pack_module', 'write_library', 'is_lib', 'spirv_validator', 'SpirvValLib')
 BORROWED_VALUES = ('ZSTD_LEVEL', 'BLOB_MAX')
 
 
@@ -225,6 +225,33 @@ def has_stage(stage):
 def pure_restamp(ent, rewritten): return set()   # a hop whose libraries differ in the header only (once its refusal passed)
 
 
+def hop_ubo_type2(ent, rewritten):   # SWITCHU(upstream-candidate)
+    """67daf7a35f16 → 95e63a01a221: a texture or sampler whose name is a handle-type-2 one with the texture word in a game uniform buffer (vk_android_build.py ubo_type2)
+    was TEX / SAMP with no slot (reg -1, sampled zeros); it becomes TEX_UBO at the texture word's (uniform slot, byte offset), its sampler half (or a separate sampler)
+    SAMP_UBO at the sampler ID word's, with the flag BF_SAMP_RAW and without BF_NOSLOT (classify, sampler_half); the SPIR-V does not change. DOOM Eternal: 3,842 of 8,254
+    entries rewritten in 2.4 s, the library byte-identical to a full build at 95e63a01a221 (2026-12-03)"""
+    binds = ent[2]
+    recs = [BIND.unpack_from(binds, o) for o in range(0, len(binds), BIND.size)]
+    cand = [j for j, r in enumerate(recs) if r[6] == -1 and ((r[0] == VK['KIND_TEX'] and r[1] in (spv.VK_COMBINED, spv.VK_SAMPLED_IMAGE)) or (r[0] == VK['KIND_SAMP'] and r[1] == spv.VK_SAMPLER))]
+    if not cand: return set()
+    names = descriptor_names(spirv_of(ent[4][0]))
+    out = bytearray(binds); changed = False
+    for j in cand:
+        kind, desc, binding, set_, flags, count, reg, off, skind, dim, sreg, soff, step, nbytes = recs[j]
+        u2 = NS['ubo_type2'](names.get((set_, binding), ''))
+        if not u2: continue
+        (treg, toff), (s_reg, s_off) = u2
+        if desc == spv.VK_SAMPLER: kind, reg, off = VK['KIND_SAMP_UBO'], s_reg, s_off
+        else:
+            kind, reg, off = VK['KIND_TEX_UBO'], treg, toff
+            if desc == spv.VK_COMBINED: skind, sreg, soff = VK['KIND_SAMP_UBO'], s_reg, s_off
+        BIND.pack_into(out, j * BIND.size, kind, desc, binding, set_, (flags & ~VK['BF_NOSLOT']) | VK['BF_SAMP_RAW'], count, reg, off, skind, dim, sreg, soff, step, nbytes)   # (a slot now)
+        changed = True
+    if not changed: return set()
+    ent[2] = bytes(out)
+    return {'sampler'}
+
+
 # The hops, in any order; a path follows them from the library's version to this tree's DMSH_VK_CHAIN. (from, to, the library's abi before, after, the entry function,
 # a refusal: None, or a function of the old library → why this library cannot take the hop (exit 3), or None). A tools change that cannot be derived from a library for some
 # entries but leaves the others byte for byte is a refusal for libraries holding those entries and a restamp for the rest: e.g. a change of domain shaders that reads
@@ -234,7 +261,8 @@ HOPS = [('c679ddfbc5db', 'c9337a3f4e01', '3d4e8bb1e1e8', '3d4e8bb1e1e8', hop_dua
         # bb3158fb: a domain shader's tessellation mode (primitive, spacing, vertex order) from its control section (+0x738/+0x73c/+0x744), which no library keeps (not in
         # the entry, the c1 bytes or the module: the old module holds the translator's default modes). Only domain modules change (finish, tess_modes_set), so a library
         # without a domain shader is this version's but for the header; one with any is refused
-        ('68162be2976c', '327c6383b614', '288a138fa7d1', '288a138fa7d1', pure_restamp, has_stage(VK['STAGE_TES']))]
+        ('68162be2976c', '327c6383b614', '288a138fa7d1', '288a138fa7d1', pure_restamp, has_stage(VK['STAGE_TES'])),
+        ('67daf7a35f16', '95e63a01a221', '288a138fa7d1', '288a138fa7d1', hop_ubo_type2, None)]   # SWITCHU(upstream-candidate): ubo_type2 (DOOM Eternal)
 
 
 def path_of(version, abi, target=None, hops_table=None):

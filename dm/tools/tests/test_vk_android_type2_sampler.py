@@ -64,8 +64,37 @@ class Type2Sampler(unittest.TestCase):
         self.assertEqual(sum(1 for b in flags if b == bit), 1, 'no other BF_ flag shares it')
         self.assertLess(bit, 256, 'dmsh_vk_bind.flags is a uint8_t')
         src = BUILD.read_text()
-        self.assertIn("if type2_sampler(nm): e['flags'] |= VK['BF_SAMP_RAW']", src)
+        self.assertIn("if type2_sampler(nm) or ubo_type2(nm): e['flags'] |= VK['BF_SAMP_RAW']", src)   # SWITCHU: ubo_type2
         self.assertIn('DMSH_VK_BF_SAMP_RAW', BIND.read_text())
+
+
+def ubo_type2():   # SWITCHU(upstream-candidate)
+    """ubo_type2, from the script's source"""
+    src = BUILD.read_text(encoding='utf-8')
+    a = src.index('def ubo_type2'); b = src.index('\n# SWITCHU(upstream-candidate) end', a)
+    ns = {'re': re}; exec(src[a:b], ns)
+    return ns['ubo_type2']
+
+
+class UboType2(unittest.TestCase):   # SWITCHU(upstream-candidate): a type-2 handle whose texture word is in a game uniform buffer too (DOOM Eternal)
+    def test_decode(self):
+        f = ubo_type2()
+        # DOOM Eternal's Bink 2 movie (binkyuv, 42721516c4b0c849): texture handle at c[4] word 0x12, sampler ID at c[5] byte 0xE10
+        self.assertEqual(f('fp_t_cb393220_20E10012'), ((1, 0x48), (2, 0xE10)))
+        self.assertEqual(f('fp_t_cb393221_20CFC3FA'), ((2, 0x3FA * 4), (2, 0x33F * 4)))   # both words in c[5]
+        self.assertEqual(f('vp_t_cb917517_20E6032D'), ((10, 0x32D * 4), (10, 0x398 * 4)))   # c[13]
+
+    def test_other_handles_untouched(self):
+        f = ubo_type2()
+        self.assertIsNone(f('fp_t_cb720898_2000005A'))    # texture word in c2: type2_sampler's
+        self.assertIsNone(f('fp_t_cb393220_10E10012'))    # type 1
+        self.assertIsNone(f('fp_t_cb7_2A'))               # type 0
+        self.assertIsNone(f('fp_t_cb131076_20E10012'))    # sampler bank 1: not a game uniform buffer
+        self.assertIsNone(f('fp_t_cb1179652_20E10012'))   # sampler bank 17: past c[16]
+        self.assertIsNone(type2_sampler()('fp_t_cb393220_20E10012'))   # and type2_sampler leaves it here
+        src = BUILD.read_text()
+        self.assertIn('(u2 := ubo_type2(nm))', src)
+        self.assertIn('u2 = ubo_type2(name)', src)
 
 
 if __name__ == '__main__':

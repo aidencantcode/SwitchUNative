@@ -439,10 +439,27 @@ def type2_texture(name):
 # PEANUTS(upstream-candidate) end
 
 
+# SWITCHU(upstream-candidate) begin: a type-2 handle (SeparateSamplerId) whose texture word is in the game's own uniform buffer, not in the driver table c2: texture handle at
+# c[slots & 0xffff] word handle & 0x3fff, sampler ID at c[(slots >> 16) - 1] word (handle >> 14) & 0x3fff, both banks 3..16. type2_sampler takes only a c2 texture word and
+# decode_ubo_tex only types 0, 1, 3 and 5, so these bindings had no slot and sampled zeros. DOOM Eternal (id Tech 7) keeps every texture so: fp_t_cb393220_20E10012 = texture
+# at c[4] word 0x12, sampler ID at c[5] byte 0xE10; 16,218 bindings in 3,823 of its 8,379 shaders, the Bink 2 movie's Y/Cr/Cb/A planes among them (the boot movie drew solid
+# green, the menu composite black)
+def ubo_type2(name):
+    """→ ((texture uniform slot, byte offset), (sampler uniform slot, byte offset)) of such a handle, or None"""
+    m = re.fullmatch(r'[a-z]+_t\w*?_cb(\d+)_([0-9A-F]+)', name)
+    if not m: return None
+    slots, h = int(m.group(1)), int(m.group(2), 16); tb, sb = slots & 0xffff, (slots >> 16) - 1
+    if h >> 28 != 2 or not 3 <= tb <= 16 or not 3 <= sb <= 16: return None
+    return (tb - 3, (h & 0x3fff) * 4), (sb - 3, ((h >> 14) & 0x3fff) * 4)
+# SWITCHU(upstream-candidate) end
+
+
 def sampler_half(name):
     """The sampler of a texture name, as dmsh_build.py reflect gives the MSL <name>Smplr member: (kind, reg, off)"""
     t2 = type2_sampler(name)   # PEANUTS(upstream-candidate): the sampler ID in a uniform word (flag BF_SAMP_RAW, set by the caller)
     if t2: return abi.KIND_SAMP_UBO, t2[0], t2[1]
+    u2 = ubo_type2(name)   # SWITCHU(upstream-candidate): the same, the texture word in a game uniform buffer too
+    if u2: return abi.KIND_SAMP_UBO, u2[1][0], u2[1][1]
     ut = NS['decode_ubo_tex'](name)
     if ut: return (abi.KIND_SAMP_ID, ut[1][1], 0) if ut[1][0] == 'id' else (abi.KIND_SAMP_UBO, ut[1][0], ut[1][1])
     d = NS['decode_tex'](name)
@@ -498,6 +515,9 @@ def classify(stage, r, res, m):
         if desc == spv.VK_SAMPLER: e.update(kind=abi.KIND_SAMP_ID, reg=us[1]) if us[0] == 'id' else e.update(kind=abi.KIND_SAMP_UBO, reg=us[0], off=us[1])
         elif desc == spv.VK_UNIFORM_TEXEL: e['kind'] = abi.KIND_UNKNOWN   # a bindless buffer texture: not implemented in the replay (as on Metal)
         else: e.update(kind=abi.KIND_TEX_UBO, reg=ut[0], off=ut[1], step=NS['ubo_tex_step'](nm))   # PEANUTS: step (an array read by record)
+    elif texlike and desc not in (spv.VK_UNIFORM_TEXEL, spv.VK_STORAGE_IMAGE, spv.VK_STORAGE_TEXEL) and (u2 := ubo_type2(nm)):   # SWITCHU(upstream-candidate): ubo_type2
+        e.update(kind=abi.KIND_SAMP_UBO, reg=u2[1][0], off=u2[1][1]) if desc == spv.VK_SAMPLER else e.update(kind=abi.KIND_TEX_UBO, reg=u2[0][0], off=u2[0][1])
+        e['flags'] |= VK['BF_SAMP_RAW']
     elif desc in (spv.VK_STORAGE_IMAGE, spv.VK_STORAGE_TEXEL) and (iu := ubo_img(nm)):
         e.update(kind=abi.KIND_IMG_UBO, reg=iu[0], off=iu[1])
     elif texlike and r['count'] > 1 and NS['c2_array'](nm, 'array<'):
@@ -522,7 +542,7 @@ def classify(stage, r, res, m):
     else: e['kind'] = abi.KIND_UNKNOWN
     if desc == spv.VK_COMBINED and e['kind'] in (abi.KIND_TEX, abi.KIND_TEX_UBO):
         e['skind'], e['sreg'], e['soff'] = sampler_half(nm)
-        if type2_sampler(nm): e['flags'] |= VK['BF_SAMP_RAW']   # PEANUTS(upstream-candidate)
+        if type2_sampler(nm) or ubo_type2(nm): e['flags'] |= VK['BF_SAMP_RAW']   # PEANUTS(upstream-candidate); SWITCHU: ubo_type2
     return e
 
 

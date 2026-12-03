@@ -885,6 +885,12 @@ vka_shader *vka_shader_make(const vka_shlib *L, uint64_t key) {
         if (m && V.memu && (e->stage == DMSH_VK_STAGE_TS || e->stage == DMSH_VK_STAGE_MS)) {}   // drawn through compute: its converted modules are made at its first draw (vka_memu.c)
         else if (m) s->mods[DMSH_VK_MOD_BASE] = spv_module(L, e, m, key, &why, err, sizeof err, e->stage == DMSH_VK_STAGE_FS && VKA_ENV("DM_VK_FOUT_COMPS", 1) ? s->fcomp : NULL, DMSH_VK_MOD_BASE); // PEANUTS (PR #164)
         if (m && !why && vka_rs_on() && s->mods[DMSH_VK_MOD_BASE]) rs_scan(s, L, e, m);   // PEANUTS: DM_RES_SCALE: its use of the translator's scale code (above)
+        // SWITCHU(upstream-candidate): the bytes of each uniform buffer it reads (vka_ubuse.h), for the shadows of uniform buffers under deferred inline updates
+        // (vka_draw.c ubo_desc); DM_VK_UB_USED=0 keeps whole-range shadows
+        if (m && !why && s->mods[DMSH_VK_MOD_BASE] && VKA_ENV("DM_VK_UB_USED", 1)) {
+            size_t nb = 0; char e4[96]; uint32_t *w = vka_shlib_spirv(L, m, &nb, e4, sizeof e4);
+            if (w) { vkub_spv_scan(w, nb / 4, &s->ubu); free(w); }
+        }
         // PEANUTS: the formats its shader images declare (vka_imgdecl.h), when it has any. Not on Qualcomm's driver (512.676, Adreno 740): an R32_UINT / R32G32_UINT view
         // puts that format in the image's format list, the driver then makes the image without UBWC, and Kirby Star Allies' G-buffer, drawn uncompressed, came out in five
         // vertical strips (DM_VK_UBWC=0 gives the same strips with no such view); the declared format's views stay off there (docs/reference/rendering.md)

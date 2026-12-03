@@ -2847,7 +2847,10 @@ def idcl_shaders(path, rel, ents, out):
             try: d = idcl.read(f, off, stored, size, comp, oodle, label)
             except idcl.Error as e: print(f'[RED] {e}; left out', flush=True); continue
             n = len(out); scan_blob(d, label, out)
-            if len(out) == n: out += glslc_shaders(d, label, need=False)   # whole GLSLC outputs (magic 0x19866891), as scan_whole reads them
+            # whole GLSLC outputs (magic 0x19866891), as scan_whole reads them. wide: id Tech 7's compute outputs (SDK 12.3) give a control section 12 bytes short at +0x20
+            # (0x880 where the section header says 0x88c) and keep their code headerless, so the rule cut every compute shader 12 bytes early: 147 of 495 stopped the translator
+            # (IndexOutOfRange in Decoder.FillBlock) and the rest translated as garbage that ran. The header's control section and code win, as for EA BIG4 content (ea_blob)
+            if len(out) == n: out += glslc_shaders(d, label, need=False, wide=True)
 # SWITCHU(upstream-candidate) end
 
 def smash_arc_jobs(files, parts=128):

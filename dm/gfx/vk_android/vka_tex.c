@@ -787,7 +787,23 @@ static int storage_mode(const tex_t *t, const uint8_t *c, const vka_fmt *f, int 
     // through the page table and uploaded again when its mappings or those pages change (ST_SPARSE); render targets and images are GPU content. Its address is reserved, inaccessible
     // memory where nothing is mapped (no host alias on Android), so mem_any and the other checks below must not read it
     int sp = 0; unsigned pf = 0; if (t->pool && !nvn_pool_live(t->pool, &pf, &sp)) return ST_ZERO;   // a finalized pool: its memory may be unmapped (treg_dead)
-    if (sp) return sparse_sampled(t, f) ? ST_SPARSE : ST_ZERO;
+    if (sp) {
+        if (sparse_sampled(t, f)) return ST_SPARSE;
+        // SWITCHU(upstream-candidate): an IMAGE texture (shader-writable) of a sparse pool whose first use is a sample, with memory mapped behind it, also takes its
+        // content from the page table: DOOM Eternal's 1152x1280 R8 glyph atlas (flags 0x4) in its 384 MB virtual pool (flags 0x221) is filled in the physical pages
+        // behind it, not drawn by the GPU, and as a cleared image every menu and dialogue drew without text. A later GPU write ends the tracking (gpu_owned), as for
+        // any sparse texture; one first used as a target or a shader image stays cleared as before. DM_VK_SPARSE_IMAGE_SAMPLED=0 turns it off
+        const nvn_texdesc *sd = &t->d;
+        if (sampled && (sd->flags & NVN_TEXTURE_FLAGS_IMAGE) && VKA_ENV("DM_VK_SPARSE_IMAGE_SAMPLED", 1)
+            && !(sd->flags & (NVN_TEXTURE_FLAGS_LINEAR | NVN_TEXTURE_FLAGS_LINEAR_RENDER_TARGET | NVN_TEXTURE_FLAGS_COMPRESSIBLE | NVN_TEXTURE_FLAGS_SPARSE))
+            && sd->samples <= 1 && f->kind < 3 && sd->target != NVN_TEXTURE_TARGET_BUFFER && !gpu_image_over(t->mem)
+            && nvn_sparse_any(t->pool, (uint64_t)(uintptr_t)t->mem, t->L.size)) {
+            static _Atomic int nsi; if (atomic_fetch_add(&nsi, 1) < 4)
+                VLOG("sparse image texture serial %llu %ux%u format %#x flags %#x, first used as a sample with pages mapped: content from the page table", (unsigned long long)t->serial, sd->width, sd->height, sd->format, sd->flags);
+            return ST_SPARSE;
+        }
+        return ST_ZERO;
+    }
     int linear = (d->flags & (NVN_TEXTURE_FLAGS_LINEAR | NVN_TEXTURE_FLAGS_LINEAR_RENDER_TARGET)) != 0, comp = compressed(f);
     int is_vid = t->mem && dm_codec_is_video_mem(t->mem, t->L.size, NULL);
     // PEANUTS begin: profile tex_dirty_upload on Android. hle_nvn.c ft_add write-protected every texture it registered at nvnTextureInitialize, and nvn_ft_poll found the CPU's
