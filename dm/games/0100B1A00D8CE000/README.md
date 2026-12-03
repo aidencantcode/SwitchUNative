@@ -3,8 +3,15 @@
 id Software's shooter on id Tech 7 (ported by Panic Button), for the Switch: SDK 12.3.1, NVN, Havok, Wwise. Modules `main` and `sdk`, and one NRO (`nro/Party.nro`).
 Update 1.15 (v983040). A profile of SwitchUNative's own: Peanuts Native has none for this title. The Ancient Gods parts are separate titles.
 
-**Status (current): playable on the AYN Odin 2 with Turnip (2026-12-04).** The campaign and Horde mode run at a steady 30 fps, the Switch release's own rate.
-Some rectangular patches in lighting are still open (seen in a Horde cutscene).
+**Status (current): on hold (2026-12-04), at the user's choice.** The campaign and Horde mode run on an AYN Odin 2 with Turnip at a steady 30 fps, the
+Switch release's own rate (see Frame rate and Performance). To resume, the open item:
+
+- **Squares of wrong lighting or fog**: 256x256-pixel blocks of the 1280x720 picture, their edges at x 256 and 512 and y 512 (in a Horde cutscene and in
+  gameplay by the demon nest). Ruled out on the device: Turnip's binning (`TU_DEBUG=sysmem` keeps them), a race between passes (`TU_DEBUG=flushall,syncdraw`
+  keeps them), the in-pass split (`DM_VK_CHUNK_PASS=0`) and the occlusion queries (both ways). Deterministic, so most likely a translated compute pass that
+  computes a per-tile result wrong. One-lane subgroups (`DM_VK_ONE_LANE`) were tried, but the switch took only 16 of the 121 compute shaders, so that test is
+  incomplete. Next: a render-target dump on Android (none yet: `texdump` is a stub there) to find the first pass that has the blocks, or `DM_VK_ONE_LANE`
+  in batches of 16. Banana Native's quad-shuffle fix for pixel shaders on Turnip (`DM_VK_QUAD_SHUFFLE`, not in this tree) is worth a look first.
 
 ## Add-ons
 
