@@ -31,9 +31,11 @@ present_interval	display
 fps_limit	60
 fps_limit_max	120
 # ---- Memory ----
-# the NPDM declares 16 MB of system resource (virtual address memory) and main sets a heap: a 5 GB block with a large alias region; the heap check sizes the heap region from the heap the game asks for
-mem_reserve	0x140000000
-mem_alias	0x118000000
+# the NPDM declares 16 MB of system resource (virtual address memory). SWITCHU: a Switch-sized 64 GB alias region (address space only on Android). The game reserves
+# SWITCHU: 3.14 GB at alias +0.06 GB and places its other blocks after it: the menu maps up to +4.50 GB, and with the 4.38 GB region of the first profile entering the
+# SWITCHU: game after character creation got a null 16 MB block and crashed writing its footer (main+0x8903c8, addr 0xffffe0) with 2.26 GB of the pool mapped (2026-12-04)
+mem_reserve	0x1028000000
+mem_alias	0x1000000000
 mem_stack	0x10000000
 app_pool	0xCD500000
 # the NPDM declares 16 MB of system resource

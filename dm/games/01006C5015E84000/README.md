@@ -2,7 +2,7 @@
 
 ZA/UM's role-playing game, on Unity 2020.3.12f1 (IL2CPP) for the Switch, SDK 11. 64-bit; modules `main`, `subsdk0` (NintendoSDK_movie) and `sdk`, and one NRO plugin it loads at run time (`Plugins/AmplifyTextureNative.nro`, Amplify Texture's virtual texturing). A profile of SwitchUNative's own: neither Peanuts Native nor Banana Native has one for this title.
 
-**Status (current): boots to the main menu on Android.** Built on the phone by SwitchUNative's installer from the base and update v851968 (1 min 45 s on an AYN Odin 3); on Qualcomm's driver it reaches the main menu at the game's own 30 fps, 2.5 GB, with 2,390 graphics pipelines and none failed. Gameplay, the Amplify Texture NRO in play, and audio are not checked yet.
+**Status (current): plays on Android.** A new game runs from character creation into the game world on an AYN Odin 3 with Turnip, at 60 fps (about 7.5 ms of GPU a frame in the first room, 2.8 GB) (2026-12-04). Built on the phone by SwitchUNative's installer from the base and update v851968 (1 min 45 s on an AYN Odin 3); on Qualcomm's driver it reaches the main menu at the game's own 30 fps, 2.5 GB, with 2,390 graphics pipelines and none failed. Audio and a long play session are not checked yet.
 
 ## Builds
 
@@ -24,17 +24,25 @@ The base game alone (v0) is not in the profile.
 
 The game presents at interval 2 (30 fps). With display pacing and the guest's vsync event at the display's rate (what the launcher does for a profile with `fps_limit_max 120`), its main menu renders at 120 fps (8.3 ms frames) on an AYN Odin 3, 60 at a 60 cap. The profile's default is 60, with every cap from 20 to 120. Unity steps by `Time.deltaTime`; the speed at 120 in play is not measured yet.
 
+## Memory
+
+The game reserves a 3.14 GB address region at alias +0.06 GB (returning to `main+0x385c70`) and places its other blocks after it: the main menu maps up to +4.50 GB.
+The first profile's alias region was 4.38 GB (`mem_alias 0x118000000`), sized for an iPhone. Entering the game after character creation ran out of address space there:
+a 16 MB block came back null, and the game wrote its footer at null + 16 MB - 32 (`CRASH sig=11 addr=0xffffe0 pc=main+0x8903c8`), with only 2.26 GB of the 3.21 GB
+application pool mapped. With a 64 GB alias region (`DM_ALIAS_SIZE=0x1000000000` for a test, now the profile's) it plays on; on Android the region is address space only.
+
 ## What it needs
 
 | Setting | Where | Why |
 |---|---|---|
-| `mem_reserve 0x140000000`, `mem_alias 0x118000000`, `mem_stack 0x10000000`, `app_pool 0xCD500000`, `sys_resource 0x1000000` | `game.tsv` | the survey's guess; not measured |
+| `mem_reserve 0x1028000000`, `mem_alias 0x1000000000` | `game.tsv` | a Switch-sized 64 GB alias region (see Memory) |
+| `mem_stack 0x10000000`, `app_pool 0xCD500000`, `sys_resource 0x1000000` | `game.tsv` | the survey's guess |
 | `modules main subsdk0 sdk` | `game.tsv` | `main` imports from NintendoSDK_movie |
 | `shader_groups /Data/=data /Plugins/=plugins /.nrr/=nrr` | `game.tsv` | Unity's data and bundles, and the plugin's NRO |
 
 ## Open
 
-- The first run on a device: boot, memory, the Amplify Texture NRO, audio.
+- Audio, and memory over a long session.
 - Game speed and a 120 fps cap.
 - The base game v0.
 

@@ -4,7 +4,7 @@
 #   what       what SwitchUNative changed or added for it, in one line
 01006B1011B9E000	SwitchUNative	Pause and results screens at full speed (the audio renderer's fix in hle_audren.c); profile for 1.1.0
 0100E000276F6000	SwitchUNative	New profile: a Telltale archive reader (.ttarch2, .t3fxpack) for the shader split; up to 120 fps with display pacing
-01006C5015E84000	SwitchUNative	New profile (Unity 2020.3): built on the phone by the installer, boots to its menu; up to 120 fps with display pacing
+01006C5015E84000	SwitchUNative	New profile (Unity 2020.3): built on the phone by the installer; a 64 GB alias region, so entering the game after character creation no longer crashes; up to 120 fps with display pacing
 010066101A55A000	SwitchUNative	New profile (Unreal Engine 4): its encrypted pak opened and its LZ4 shader archives decoded on the PC; boots to its title screen; up to 120 fps with display pacing
 010044700DEB0000	SwitchUNative	New profile (AnvilNext): a .forge archive reader for the shader split; Black Flag plays on an Odin 3 at 60 fps (its menu starts the games as separate programs: a launcher handoff for nn::oe::ExecuteProgram); Rogue draws nothing yet; on hold
 010019A01E2F2000	SwitchUNative	New profile (Retro's engine): 248,405 shaders; plays at 60 fps on an Odin 3, every effect drawn; a patch for a loading crash (its GPU timer query pool); capped at 60 (it steps once a frame: 120 doubled its speed)
