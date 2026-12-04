@@ -100,9 +100,11 @@ final class ModCheats {
      * The merge's blocks: the app's file (shipped) and the player's sources (CheatSources.blocks), upstream's imported files of this build that are still in
      * imported/ (each as a source of its own, by its file name), then the mods' files; textEnd as CheatFile.parse takes it
      */
-    static List<CheatSources.Block> blocks(String shipped, File folder, String build, List<ModFile> mods, long textEnd) {
+    static List<CheatSources.Block> blocks(String titleId, String shipped, File folder, String build, List<ModFile> mods, long textEnd) {
         Boolean appOn = CheatSources.appEnabled(folder);
         List<CheatSources.Block> blocks = CheatSources.blocks(folder, shipped, appOn == null || appOn, build, textEnd);
+        CheatSources.Block patches = dev.peanuts.mods.SwitchuPatches.block(folder, titleId, build, textEnd);   // SWITCHU: SwitchUNative's patches, first (Mods & Cheats › Patches)
+        if (patches != null) blocks.add(0, patches);
         try {
             for (Cheats.Named n : Cheats.importedOf(folder, build)) blocks.add(new CheatSources.Block(IMPORTED + n.label, n.label, true, CheatFile.parse(n.text, textEnd)));
         } catch (IOException e) { /* an imported file that cannot be read: left out, as a source's */ }
@@ -130,12 +132,13 @@ final class ModCheats {
      * Before a start: the merged file and its toggles in folder; the merged file's entries, null when there is no cheat at all. on is the player's toggles and is
      * added to: the cheats a mod's own .enabled names, the first time they enter the list, and an earlier import's renamed keys (the caller keeps on when it grew)
      */
-    static List<Cheats.Entry> install(File shipped, File folder, String build, Set<String> on, List<File> modCheatDirs, List<String> notes) throws IOException {
+    static List<Cheats.Entry> install(String titleId, File shipped, File folder, String build, Set<String> on, List<File> modCheatDirs, List<String> notes) throws IOException {
         List<ModFile> mods = of(modCheatDirs, build, notes);
         List<CheatSources.Source> moved = CheatSources.migrate(folder, System.currentTimeMillis());
         String s = shipped != null ? new String(Files.readAllBytes(shipped.toPath()), StandardCharsets.UTF_8) : "";
-        CheatSources.Merged m = CheatSources.merge(blocks(s, folder, build, mods, -1), dev.peanuts.mods.CheatValues.read(folder));   // with the numbers set in the game's Mods tab
+        CheatSources.Merged m = CheatSources.merge(blocks(titleId, s, folder, build, mods, -1), dev.peanuts.mods.CheatValues.read(folder));   // with the numbers set in the game's Mods tab
         legacyKeys(on, moved, m);
+        dev.peanuts.mods.SwitchuPatches.defaultsOn(folder, m, on);   // SWITCHU: a patch listed for the first time is on (the caller keeps on when it grew)
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("cannot create " + folder);
         File[] old = folder.listFiles((d, n) -> n.endsWith(".txt") || n.endsWith(".enabled"));
         if (old != null) for (File f : old) if (!f.delete()) throw new IOException("cannot remove " + f);

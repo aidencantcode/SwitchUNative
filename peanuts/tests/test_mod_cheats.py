@@ -23,7 +23,7 @@ public final class ModCheatsTest {
         for (int i = 4; i < a.length; i++) dirs.add(new File(a[i]));
         java.util.Set<String> on = new LinkedHashSet<>(a[3].isEmpty() ? new ArrayList<String>() : Arrays.asList(a[3].split(",")));
         List<String> notes = new ArrayList<>();
-        List<Cheats.Entry> l = ModCheats.install(a[0].equals("-") ? null : new File(a[0]), new File(a[1]), a[2], on, dirs, notes);
+        List<Cheats.Entry> l = ModCheats.install("0100AAAA0BBB0000", a[0].equals("-") ? null : new File(a[0]), new File(a[1]), a[2], on, dirs, notes);   // SWITCHU: a title ID (no patches: no assets)
         if (l == null) { System.out.println("none"); return; }
         StringBuilder sb = new StringBuilder();
         for (Cheats.Entry e : l) if (e.toggles()) sb.append(e.key).append('|');
@@ -45,7 +45,7 @@ class ModCheats(unittest.TestCase):
         cls.out = cls.tmp / 'out'
         mistel = sorted((REPO / 'dm/third_party/mistel/java').rglob('*.java'))   # Mistel's library: the check data beside each source (CheatSources)
         subprocess.run(["javac", "-nowarn", "-encoding", "UTF-8", "-d", str(cls.out), *map(str, mistel), str(PKG / "Cheats.java"), str(PKG / "Json.java"), str(PKG / "ModCheats.java"),
-                        *[str(MODS / f) for f in ("CheatFile.java", "CheatImport.java", "CheatSources.java", "CheatValues.java", "MncfBuild.java", "MncfConvert.java", "MncfMain.java", "MncfWords.java")],
+                        *[str(MODS / f) for f in ("CheatFile.java", "CheatImport.java", "CheatSources.java", "CheatValues.java", "MncfBuild.java", "MncfConvert.java", "MncfMain.java", "MncfWords.java", "SwitchuPatches.java")],
                         str(src / "ModCheatsTest.java")], check=True)
 
     @classmethod

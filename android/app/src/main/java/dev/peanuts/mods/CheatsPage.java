@@ -41,6 +41,8 @@ import dev.peanuts.ui.PUi;
  *     chips. A switch keeps the toggle for the game's next start (CheatsBridge.on: the toggles the launcher writes into &lt;build&gt;.enabled) and acts at once in a
  *     running game through the in-game panel. A tap on a source opens its sheet: on or off as a whole, other versions, save, remove.</li>
  * <li>Mods: today's Mods section (dev.peanuts.settings.ModsSection), each mod with "Next start" or "Needs a build".</li>
+ * <li>SWITCHU: Patches: SwitchUNative's own patches for the game's build (SwitchuPatches: they come with the app, on by default), a switch each, and the
+ *     section on or off as a whole from its card. L1 / R1 step Patches, Cheats and Mods.</li>
  * <li>Add: a file (.zip, .txt) or a folder (CheatImportUi); a mod goes to the mod import.</li>
  * </ul>
  * After a game update: a source with no file for the new version lists the cheats its check data gives there (CheatSources: each found again by the code
@@ -52,7 +54,8 @@ import dev.peanuts.ui.PUi;
 public final class CheatsPage {
     private CheatsPage() {}
 
-    static final String CHEATS = "cheats", MODS = "mods";
+    static final String CHEATS = "cheats", MODS = "mods", PATCHES = "patches";   // SWITCHU: PATCHES
+    private static final String[] TABS = {PATCHES, CHEATS, MODS};   // SWITCHU: the bar's order
 
     /** The game the page is open for, null: the game's own page shows */
     private static Game openFor;
@@ -113,7 +116,8 @@ public final class CheatsPage {
     public static boolean stepTab(String titleId, int delta) {
         if (inArea) return false;   // the game's page in areas: L1 / R1 step its areas
         if (openFor == null || !openFor.titleId.equals(titleId)) return false;
-        tab = tab.equals(CHEATS) ? MODS : CHEATS;
+        int i = java.util.Arrays.asList(TABS).indexOf(tab);   // SWITCHU: three tabs
+        tab = TABS[Math.floorMod((i < 0 ? 1 : i) + (delta < 0 ? -1 : 1), TABS.length)];
         toTop = true;
         return true;
     }
@@ -208,6 +212,7 @@ public final class CheatsPage {
         final List<CheatSources.Source> sources;
         final Set<String> on;
         final boolean appHas, appOn;
+        final boolean patchesOn;  // SWITCHU: the patches' section is on (SwitchuPatches.enabled)
         final File pack;          // the game's pack: its own main for the check data (CheatSources.prepare), null for none
         final boolean canCheck;   // the pack has its main to record check data from and search
 
@@ -225,6 +230,7 @@ public final class CheatsPage {
             appHas = build != null && CheatsBridge.appText(g.packDir, build) != null;
             Boolean ao = CheatSources.appEnabled(folder);
             appOn = ao == null || ao;
+            patchesOn = SwitchuPatches.enabled(folder);
             pack = g.packDir == null || g.packDir.isEmpty() ? null : new File(g.packDir);
             canCheck = build != null && MncfMain.has(pack) && new File(pack, MncfMain.KEY).isFile();   // without its key: main is being rewritten
         }
@@ -254,10 +260,15 @@ public final class CheatsPage {
 
         CheatSources.Block block(String id) { for (CheatSources.Block b : blocks()) if (b.id.equals(id)) return b; return null; }
 
-        /** The cheats the game has now: the switchable ones of the sources that are on */
-        int cheats() { return merged == null ? 0 : merged.keys().size(); }
+        /** The cheats the game has now: the switchable ones of the sources that are on (SWITCHU: not the patches) */
+        int cheats() { int n = 0; if (merged != null) for (String k : merged.keys()) if (!SwitchuPatches.isPatch(merged, k)) n++; return n; }
 
-        int onCount() { int n = 0; if (merged != null) for (String k : merged.keys()) if (on.contains(k)) n++; return n; }
+        int onCount() { int n = 0; if (merged != null) for (String k : merged.keys()) if (on.contains(k) && !SwitchuPatches.isPatch(merged, k)) n++; return n; }
+
+        /** SWITCHU: the patches the game has for this build (their section on), and how many of them are on */
+        int patches() { int n = 0; if (merged != null) for (String k : merged.keys()) if (SwitchuPatches.isPatch(merged, k)) n++; return n; }
+
+        int patchesOnCount() { int n = 0; if (merged != null) for (String k : merged.keys()) if (on.contains(k) && SwitchuPatches.isPatch(merged, k)) n++; return n; }
 
         String versionWords() { return version != null ? version : "your version"; }
     }
@@ -266,14 +277,17 @@ public final class CheatsPage {
 
     static String count(int n, String one) { return n + " " + one + (n == 1 ? "" : "s"); }
 
+    static String patchWords(int n) { return n + (n == 1 ? " patch" : " patches"); }   // SWITCHU
+
     private static CharSequence summary(Activity a, Game g) {
         try {
             Model m = new Model(a, g);
             int mods = modsCount(a, g);
             if (m.build == null) return "Build the game first: cheats are made for one build of it";
-            int n = m.cheats(), on = m.onCount();
-            if (n == 0 && mods == 0) return "Add cheats or mods from this device";
-            return PUi.joined(n == 0 ? null : on > 0 ? on + " of " + count(n, "cheat") + " on" : count(n, "cheat"), mods == 0 ? null : count(mods, "mod"));
+            int n = m.cheats(), on = m.onCount(), pn = m.patches(), pon = m.patchesOnCount();
+            String patches = pn == 0 ? null : pon + " of " + patchWords(pn) + " on";   // SWITCHU
+            if (n == 0 && mods == 0 && patches == null) return "Add cheats or mods from this device";
+            return PUi.joined(patches, n == 0 ? null : on > 0 ? on + " of " + count(n, "cheat") + " on" : count(n, "cheat"), mods == 0 ? null : count(mods, "mod"));
         } catch (RuntimeException e) {
             android.util.Log.w("peanuts", "cheats: the row: " + e);
             return "Cheats and mods from this device";
@@ -300,8 +314,9 @@ public final class CheatsPage {
         Model m = new Model(a, g);
         boolean wide = a.getResources().getConfiguration().screenWidthDp >= 600;
         int mods = modsCount(a, g);
-        PUi.Segmented seg = new PUi.Segmented(a, new String[] {"Cheats " + m.cheats(), "Mods " + mods}, tab.equals(CHEATS) ? 0 : 1, k -> {
-            tab = k == 0 ? CHEATS : MODS;
+        int sel = java.util.Arrays.asList(TABS).indexOf(tab);   // SWITCHU: Patches | Cheats | Mods
+        PUi.Segmented seg = new PUi.Segmented(a, new String[] {"Patches " + m.patches(), "Cheats " + m.cheats(), "Mods " + mods}, sel < 0 ? 1 : sel, k -> {
+            tab = TABS[k];
             toTop = true;
             Feel.picked(content);
             rebuild();
@@ -328,12 +343,12 @@ public final class CheatsPage {
         top.setOrientation(LinearLayout.VERTICAL);
         if (!own) {   // the area's bar: Cheats | Mods, then Add
             LinearLayout bar = PUi.row(a);
-            bar.addView(seg, new LinearLayout.LayoutParams(PUi.dp(a, 240), ViewGroup.LayoutParams.WRAP_CONTENT));
+            bar.addView(seg, new LinearLayout.LayoutParams(PUi.dp(a, 340), ViewGroup.LayoutParams.WRAP_CONTENT));
             bar.addView(PUi.spacer(a));
             bar.addView(add, PUi.wrap());
             top.addView(bar);
         } else if (wide) {
-            head.addView(seg, new LinearLayout.LayoutParams(PUi.dp(a, 240), ViewGroup.LayoutParams.WRAP_CONTENT));
+            head.addView(seg, new LinearLayout.LayoutParams(PUi.dp(a, 340), ViewGroup.LayoutParams.WRAP_CONTENT));
             LinearLayout.LayoutParams al = PUi.wrap();
             al.leftMargin = PUi.dp(a, 10);
             head.addView(add, al);
@@ -353,6 +368,8 @@ public final class CheatsPage {
             LinearLayout card = PUi.add(content, PUi.listCard(a), 12);   // as the section sat in the Game tab's card
             card.addView(dev.peanuts.settings.ModsSection.view(a, g.titleId, g.name, g.gameDir, g.packDir, false));
             BottomScreen.explain(a, null);
+        } else if (tab.equals(PATCHES)) {
+            patches(a, content, m);   // SWITCHU
         } else {
             cheats(a, content, m);
         }
@@ -482,10 +499,31 @@ public final class CheatsPage {
         PUi.add(content, note(a, "A cheat switches at once in a running game and is kept for the next start. Cheated values are stored when the game saves."), 14);
     }
 
+    /** SWITCHU: the Patches tab: SwitchUNative's patches for this build (one card and its patches by group), or that there are none for it yet */
+    private static void patches(Activity a, LinearLayout content, Model m) {
+        if (m.build == null) {
+            PUi.add(content, note(a, "Patches are made for one build of the game, and this game's build is not known yet. Prepare the game first."), 12);
+            return;
+        }
+        CheatSources.Block b = m.block(SwitchuPatches.ID);
+        if (b == null && m.merged != null) for (CheatSources.Block x : m.merged.blocks) if (x.id.equals(SwitchuPatches.ID)) b = x;   // its section off: no rows, still listed
+        if (b == null) {
+            LinearLayout card = PUi.add(content, PUi.listCard(a), 12);
+            PUi.Setting none = new PUi.Setting(a, "", "No patches for this version yet", null)
+                    .value("SwitchUNative has no patches for " + m.versionWords() + " (build " + shortBuild(m.build) + "). New ones come with app updates.");
+            rowLook(none.view, "mods");
+            card.addView(none.view);
+        } else {
+            source(a, content, m, b, null, SwitchuPatches.NAME);
+        }
+        PUi.add(content, note(a, "Patches come with SwitchUNative and are found and turned on by themselves for your version of the game. A patch switches at once in a running game; turned off, the game's own code is put back."), 14);
+    }
+
     /** One source: its card (name, what it has, its chips, credit, masters, Restore Code), then its cheats by group. false when it has nothing to show */
     private static boolean source(Activity a, LinearLayout content, Model m, CheatSources.Block b, CheatSources.Source s, String name) {
         boolean app = s == null && b != null && b.id.equals(CheatSources.APP), mod = b != null && b.id.startsWith("mod:");
-        boolean enabled = s != null ? s.enabled : app ? m.appOn : true;
+        boolean patch = s == null && b != null && b.id.equals(SwitchuPatches.ID);   // SWITCHU
+        boolean enabled = s != null ? s.enabled : app ? m.appOn : patch ? m.patchesOn : true;
         Set<String> otherBuilds = new LinkedHashSet<>();
         if (s != null) for (String bid : s.files().keySet()) if (!bid.equals(m.build)) otherBuilds.add(bid);
         if (b == null && otherBuilds.isEmpty()) return false;
@@ -494,12 +532,12 @@ public final class CheatsPage {
         int n = p == null ? 0 : p.switchable();
 
         LinearLayout card = PUi.add(content, PUi.listCard(a), 16);
-        CharSequence line = p != null ? PUi.joined(count(n, "cheat") + " for " + m.versionWords(), shortBuild(m.build))
+        CharSequence line = p != null ? PUi.joined((patch ? patchWords(n) : count(n, "cheat")) + " for " + m.versionWords(), shortBuild(m.build))
                 : pending ? PUi.joined("Cheats for " + m.versionWords(), shortBuild(m.build))
                 : PUi.joined("For another version", shortBuild(otherBuilds.iterator().next()));
         PUi.Setting head = new PUi.Setting(a, "", name, Feel.row(v -> sourceSheet(a, m, b, s, name, otherBuilds))).value(line);
         rowLook(head.view, mod ? "mods" : "folder");
-        String from = s == null ? (app ? "Comes with the app" : "From a mod") : fromWords(s.from);
+        String from = s == null ? (app ? "Comes with the app" : patch ? "SwitchUNative" : "From a mod") : fromWords(s.from);
         head.view.addView(chip(a, enabled ? from : "Off", false), chipLp(a));
         explainOnFocus(head.view, () -> explainSource(a, m, b, s, name, enabled, otherBuilds));
         card.addView(head.view);
@@ -523,7 +561,7 @@ public final class CheatsPage {
             card.addView(cardLine(a, "Always on: " + String.join(", ", ms)));
         }
         if (p != null && !p.restores.isEmpty()) card.addView(cardLine(a, "Restore Code is left out: Peanuts puts the original code back by itself."));
-        if (!enabled) { card.addView(cardLine(a, "Off: its cheats are not in the game. Tap to turn it on.")); return true; }
+        if (!enabled) { card.addView(cardLine(a, patch ? "Off: the patches are not in the game. Tap to turn them on." : "Off: its cheats are not in the game. Tap to turn it on.")); return true; }
         if (p == null) { card.addView(cardLine(a, "None of its cheats are for " + m.versionWords() + ". Tap to see its versions.")); return true; }
 
         // its cheats by group, in the file's order of the groups ("" first: cheats outside any group)
@@ -595,10 +633,13 @@ public final class CheatsPage {
 
     /** X: every cheat of the game off, for the next start and in a running game's panel */
     private static void allOff(Activity a, Model m) {
-        if (m.onCount() == 0) { Feel.refused(a); return; }
-        CheatsBridge.on(a, m.g.titleId, new LinkedHashSet<>());
+        boolean patches = tab.equals(PATCHES);   // SWITCHU: X turns off the tab's own: the patches on Patches, the cheats on Cheats
+        if ((patches ? m.patchesOnCount() : m.onCount()) == 0) { Feel.refused(a); return; }
+        Set<String> keep = new LinkedHashSet<>();
+        for (String k : m.on) if (SwitchuPatches.isPatch(m.merged, k) != patches) keep.add(k);
+        CheatsBridge.on(a, m.g.titleId, keep);
         Feel.accepted(a);
-        Toast.makeText(a, "All cheats are off.", Toast.LENGTH_SHORT).show();
+        Toast.makeText(a, patches ? "All patches are off." : "All cheats are off.", Toast.LENGTH_SHORT).show();
         rebuild();
     }
 
@@ -651,13 +692,15 @@ public final class CheatsPage {
     /** A tap on a source: on or off as a whole, its other versions, Save as a ZIP, remove (not the app's own, not a mod's: the Mods tab has those) */
     private static void sourceSheet(Activity a, Model m, CheatSources.Block b, CheatSources.Source s, String name, Set<String> otherBuilds) {
         boolean app = s == null && b != null && b.id.equals(CheatSources.APP);
-        if (s == null && !app) { tab = MODS; rebuild(); return; }   // a mod's cheats: the mod is switched on the Mods tab
-        boolean on = s != null ? s.enabled : m.appOn;
+        boolean patch = s == null && b != null && b.id.equals(SwitchuPatches.ID);   // SWITCHU
+        if (s == null && !app && !patch) { tab = MODS; rebuild(); return; }   // a mod's cheats: the mod is switched on the Mods tab
+        boolean on = s != null ? s.enabled : patch ? m.patchesOn : m.appOn;
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         CheatFile.Parsed p = b == null || b.pending ? null : b.parsed;
         String what = p == null ? "No cheats for " + m.versionWords() + "." : count(p.switchable(), "cheat") + " for " + m.versionWords() + ", build " + shortBuild(m.build) + ".";
-        PUi.add(box, PUi.body(a, what + (app ? " They come with the app for this game." : " " + fromWords(s.from) + ".")), 0);
+        if (patch) what = p == null ? "No patches for " + m.versionWords() + "." : patchWords(p.switchable()) + " for " + m.versionWords() + ", build " + shortBuild(m.build) + ".";
+        PUi.add(box, PUi.body(a, what + (patch ? " They come with SwitchUNative for this game and are on by default." : app ? " They come with the app for this game." : " " + fromWords(s.from) + ".")), 0);
         if (p != null && !p.credits.isEmpty()) PUi.add(box, PUi.small(a, "Credit: " + CheatFile.credit(p)), 8);
         if (s != null && !s.checks().isEmpty()) PUi.add(box, PUi.small(a, "Ready for game updates: Peanuts keeps the code around each cheat's place. After an update, each cheat runs at its new place only where the code there is the code it was made for."), 8);
         if (!otherBuilds.isEmpty()) {
@@ -680,7 +723,7 @@ public final class CheatsPage {
         AlertDialog.Builder d = PUi.sheet(a, name, box).setNegativeButton("Close", null);
         d.setPositiveButton(on ? "Turn off" : "Turn on", Feel.confirm((x, w) -> {
             try {
-                if (s != null) CheatSources.enabled(m.folder, s.id, !on); else CheatSources.appEnabled(m.folder, !on);
+                if (s != null) CheatSources.enabled(m.folder, s.id, !on); else if (patch) SwitchuPatches.enabled(m.folder, !on); else CheatSources.appEnabled(m.folder, !on);
             } catch (IOException e) {
                 Feel.refused(a);
                 Toast.makeText(a, "Could not turn " + name + (on ? " off" : " on") + ". Its files are as they were.", Toast.LENGTH_LONG).show();

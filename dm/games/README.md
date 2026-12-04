@@ -491,6 +491,20 @@ These are not profile keys: the tools read them from the game files each time, b
 5. **Host bring-up.** Run `make -C dm/host GAME=<id>`, then work through the bring-up loop in docs/agents. Code that only fits one game is gated by its build ID (`dm_main_build()`), never left to run on every game.
 6. **IPA.** Use `GAME=<id> dm/ios/tools/build_ipa.sh`, or the NSP script, which now finds the profile.
 
+## SwitchUNative patches <!-- SWITCHU -->
+
+A game's own fixes made for SwitchUNative (image quality, a setting the Switch release hides) that come with the app and are applied by themselves, as ARMSX2's
+and ARMSX3's game patches are. On Android they show on the game's page, Mods & Cheats › **Patches**, and in the in-game Mods tab under Patches.
+
+- **Where:** `dm/games/<title ID>/patches/<main build>.txt`, the first 16 hex digits of the `main` build ID (`7C463C12553BAB2D.txt`). The APK build copies them into
+  its assets (`app/build.gradle` `nxPatchAssets`), so a new APK brings new patches without preparing the game again. A version with no file has no patches.
+- **What:** an Atmosphère cheat file, one `[Name]` a patch (`04000000 <offset in main> <word>` writes a code or data word). They run through the cheat pipeline
+  as one more source, first in the merged file (`dev.peanuts.mods.SwitchuPatches`, `ModCheats.blocks`); turned off, a code write is undone (the host keeps the
+  original words). A word the rewriter changed or moved is refused, as for any cheat: the log says which.
+- **On by default:** a patch is on the first time it is listed; after that the player's switch is kept (`<cheats folder>/patches.seen`). The whole section is on
+  or off from its card (`sources/.switchu.tsv`). X on the Patches tab turns off the patches only.
+- Name each patch by what the player sees ("Sharper shadows"), and say in the game's README what it changes and on which device it was checked.
+
 ## Native aspect variants
 
 A game can carry a native-aspect mod (cameras and UI laid out for 4:3, for a 4:3 handheld) without changing the game for anyone who keeps 16:9:

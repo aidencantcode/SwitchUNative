@@ -17,7 +17,8 @@ MODS = APP / 'main/java/dev/peanuts/mods'
 LAUNCHER = APP / 'main/java/dev/nxnative/android'
 TEST = APP / 'jvmtest/java/dev/peanuts/mods/CheatLoaderJvmTest.java'
 CORE = [MODS / 'CheatFile.java', MODS / 'CheatImport.java', MODS / 'CheatSources.java', MODS / 'CheatStatus.java', MODS / 'CheatValues.java',
-        MODS / 'MncfBuild.java', MODS / 'MncfConvert.java', MODS / 'MncfMain.java', MODS / 'MncfWords.java']
+        MODS / 'MncfBuild.java', MODS / 'MncfConvert.java', MODS / 'MncfMain.java', MODS / 'MncfWords.java',
+        MODS / 'SwitchuPatches.java']   # SWITCHU: SwitchUNative's patches
 MISTEL = REPO / 'dm/third_party/mistel/java'   # Mistel's MIT library, shipped unchanged (test_mncf_vendor.py): the check data beside each file
 
 
@@ -105,7 +106,7 @@ class Sources(unittest.TestCase):
 
     def test_a_value_cheat_has_a_number(self):   # Part F
         mc = (LAUNCHER / 'ModCheats.java').read_text(encoding='utf-8')
-        self.assertIn('CheatSources.merge(blocks(s, folder, build, mods, -1), dev.peanuts.mods.CheatValues.read(folder))', mc, 'a start writes the kept numbers')
+        self.assertIn('CheatSources.merge(blocks(titleId, s, folder, build, mods, -1), dev.peanuts.mods.CheatValues.read(folder))', mc, 'a start writes the kept numbers')   # SWITCHU: titleId for the game's patches
         tab = (MODS / 'ModsTab.java').read_text(encoding='utf-8')
         self.assertRegex(tab, r'public View focusSearch\(int direction\)', "the field steps on SidePanel's left / right (its focusSearch)")
         self.assertIn('CheatValues.plain(b.cheat)', tab, 'only a Value cheat with a plain number has the field; a code cheat keeps its words')
