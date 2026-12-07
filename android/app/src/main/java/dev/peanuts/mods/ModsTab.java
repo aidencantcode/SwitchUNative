@@ -155,8 +155,7 @@ public final class ModsTab {
         Map<String, Group> byHeading = new LinkedHashMap<>();
         for (CheatSources.Block b : blocks) {
             for (CheatFile.Cheat ch : b.parsed.cheats) {
-                String name = b.id.equals(SwitchuPatches.ID) ? "Patches" : b.name;   // SWITCHU: SwitchUNative's patches under their own heading, always
-                String heading = blocks.size() > 1 || b.id.equals(SwitchuPatches.ID) ? (ch.group.isEmpty() ? name : name + ": " + ch.group) : ch.group;
+                String heading = blocks.size() > 1 ? (ch.group.isEmpty() ? b.name : b.name + ": " + ch.group) : ch.group;
                 Group g = byHeading.computeIfAbsent(heading, Group::new);
                 Bind x = new Bind();
                 x.cheat = ch; x.key = m.key(b.id, ch.key); x.source = b.name; x.group = ch.group;

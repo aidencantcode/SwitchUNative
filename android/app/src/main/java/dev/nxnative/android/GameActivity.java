@@ -988,7 +988,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             // PEANUTS begin: was Cheats.install(shipped, folder, build, Prefs.cheatsOn(this, id)): the enabled mods' cheat files are in the one list too (ModCheats),
             // the cheats a mod's own .enabled turns on are on the first time they are listed, and a mod's file that cannot be read is a note, not a start without cheats
             java.util.Set<String> con = Prefs.cheatsOn(this, id); int con0 = con.size(); List<String> cnotes = new ArrayList<>();
-            List<Cheats.Entry> l = ModCheats.install(id, shipped, folder, build, con, cheatMods, cnotes);   // SWITCHU: id for the game's patches
+            List<Cheats.Entry> l = ModCheats.install(shipped, folder, build, con, cheatMods, cnotes);
             if (con.size() != con0) Prefs.cheatsOn(this, id, con);
             for (String n : cnotes) unknownNotes.add("[nxlaunch] Cheats: " + n);
             // PEANUTS end

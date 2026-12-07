@@ -111,44 +111,8 @@ public final class CheatLoaderJvmTest {
         values(new File(root, "values-case"));
         packMain(new File(root, "main-case"));
         checkData(new File(root, "check-case"));
-        patches(new File(root, "patches-case"));   // SWITCHU
         if (a.length > 1 && !a[1].isEmpty()) real(new File(a[1]));
         System.out.println("ok");
-    }
-
-    // ---- SWITCHU: SwitchUNative's patches (SwitchuPatches): found by build in the app's assets, first in the merge, on the first time, kept off once turned off ----
-
-    static void patches(File folder) throws Exception {
-        String file = "[Sharper shadows]\n04000000 00100000 52800020\n[Full resolution]\n04000000 00100004 52800041\n";
-        Map<String, String> assets = Map.of("patches/" + TID + "/" + B + ".txt", file);
-        SwitchuPatches.attach(path -> { String t = assets.get(path); if (t == null) throw new java.io.FileNotFoundException(path); return new ByteArrayInputStream(u(t)); });
-        check(SwitchuPatches.text(TID, B) != null && SwitchuPatches.text(TID, OTHER) == null && SwitchuPatches.text(TID.toLowerCase(), B.toLowerCase()) != null, "patches: found by title and build, any case");
-        check(SwitchuPatches.has(TID, BUILDS) && !SwitchuPatches.has(TID, Set.of(OTHER)), "patches: has for the game's builds only");
-        check(SwitchuPatches.enabled(folder), "patches: on when never said");
-        CheatSources.Block pb = SwitchuPatches.block(folder, TID, B, 0x200000);
-        check(pb != null && pb.parsed.cheats.size() == 2 && SwitchuPatches.block(folder, TID, OTHER, -1) == null, "patches: a block of two for the build, none for another");
-        String app = "[Sharper shadows]\n04000000 00200000 00000001\n";   // a cheat of another source with the same name: the patch keeps its own
-        List<CheatSources.Block> bl = new ArrayList<>(CheatSources.blocks(folder, app, true, B, 0x200000));
-        bl.add(0, pb);
-        CheatSources.Merged m = CheatSources.merge(bl);
-        check(m.text.indexOf("00100000") < m.text.indexOf("00200000"), "patches: first in the merged file");
-        check("Sharper shadows".equals(m.key(SwitchuPatches.ID, "Sharper shadows")), "patches: their names first: " + m.key(SwitchuPatches.ID, "Sharper shadows"));
-        Set<String> on = new java.util.LinkedHashSet<>();
-        check(SwitchuPatches.defaultsOn(folder, m, on) && on.size() == 2 && on.contains("Sharper shadows") && on.contains("Full resolution"), "patches: on the first time: " + on);
-        check(SwitchuPatches.isPatch(m, "Full resolution") && !SwitchuPatches.isPatch(m, m.key(CheatSources.APP, "Sharper shadows")), "patches: isPatch");
-        on.remove("Full resolution");   // the player turns one off
-        check(!SwitchuPatches.defaultsOn(folder, m, on) && !on.contains("Full resolution"), "patches: a patch turned off stays off");
-        String file2 = file + "[New fix]\n04000000 00100008 52800062\n";   // an app update brings one more: it alone is turned on
-        Map<String, String> assets2 = Map.of("patches/" + TID + "/" + B + ".txt", file2);
-        SwitchuPatches.attach(path -> { String t = assets2.get(path); if (t == null) throw new java.io.FileNotFoundException(path); return new ByteArrayInputStream(u(t)); });
-        CheatSources.Merged m2 = CheatSources.merge(List.of(SwitchuPatches.block(folder, TID, B, 0x200000)));
-        check(SwitchuPatches.defaultsOn(folder, m2, on) && on.contains("New fix") && !on.contains("Full resolution"), "patches: a new patch on, the others as they were: " + on);
-        SwitchuPatches.enabled(folder, false);
-        check(!SwitchuPatches.enabled(folder) && !CheatSources.merge(List.of(SwitchuPatches.block(folder, TID, B, 0x200000))).text.contains("00100000"), "patches: the section off: not in the merged file");
-        check(CheatSources.list(folder).isEmpty(), "patches: the section's state is not a source");
-        SwitchuPatches.enabled(folder, true);
-        SwitchuPatches.attach(null);
-        check(SwitchuPatches.text(TID, B) == null, "patches: none without assets");
     }
 
     static CheatFile.Cheat cheat(CheatFile.Parsed p, String name) {

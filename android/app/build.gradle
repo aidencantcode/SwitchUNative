@@ -503,22 +503,6 @@ def nxAdvanced = tasks.register('nxAdvancedAssets', Sync) {
 android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/nxadvanced/assets'))
 tasks.named('preBuild') { dependsOn nxAdvanced }
 
-// SWITCHU: SwitchUNative's game patches (dev.peanuts.mods.SwitchuPatches, Mods & Cheats › Patches): dm/games/<title ID>/patches/<main build>.txt, Atmosphère cheat
-// files, copied at every build into the APK's assets/patches/<title ID>/<build>.txt (upper case), so a new APK brings new patches without preparing the game again
-def nxPatches = tasks.register('nxPatchAssets', Sync) {
-    from(new File(repo, 'dm/games')) {
-        include '*/patches/*.txt'
-        eachFile { d ->
-            def p = d.relativePath.segments
-            d.relativePath = new RelativePath(true, p[0].toUpperCase(), p[2].toUpperCase().replace('.TXT', '.txt'))
-        }
-        includeEmptyDirs = false
-    }
-    into layout.buildDirectory.dir('generated/nxpatches/assets/patches')
-}
-android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/nxpatches/assets'))
-tasks.named('preBuild') { dependsOn nxPatches }
-
 // The shared-font stand-in (GameFonts.java, dm/third_party/fonts): Noto Sans Regular, subset, with its licence, copied at every build into the APK's assets/fonts/
 def nxFontAssets = tasks.register('nxFontAssets', Sync) {
     from(new File(repo, 'dm/third_party/fonts')) { include 'NotoSans-Regular-subset.ttf', 'OFL.txt' }

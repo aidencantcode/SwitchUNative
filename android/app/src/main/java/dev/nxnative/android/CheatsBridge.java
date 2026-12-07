@@ -107,11 +107,7 @@ public final class CheatsBridge {
     public static CheatSources.Merged merged(Context c, String titleId, String gameDir, String packDir, String build, long textEnd) {
         String app = appText(packDir, build);
         List<ModCheats.ModFile> mods = ModCheats.of(modDirs(gameDir, titleId, packDir), build, null);
-        File folder = folder(c, titleId);
-        CheatSources.Merged m = CheatSources.merge(ModCheats.blocks(titleId, app == null ? "" : app, folder, build, mods, textEnd));
-        java.util.Set<String> on = on(c, titleId);   // SWITCHU: a patch listed for the first time is on, here too, so the page shows it on before the first start
-        if (dev.peanuts.mods.SwitchuPatches.defaultsOn(folder, m, on)) on(c, titleId, on);
-        return m;
+        return CheatSources.merge(ModCheats.blocks(app == null ? "" : app, folder(c, titleId), build, mods, textEnd));
     }
 
     /** The enabled mods' cheats folders, as GameActivity.start finds them (dev.peanuts.mods.ModRuntime.cheatsDirs beside the game) */
@@ -147,7 +143,6 @@ public final class CheatsBridge {
             return master;
         }
         if (Boolean.TRUE.equals(CheatSources.appEnabled(folder))) return true;
-        if (dev.peanuts.mods.SwitchuPatches.enabled(folder) && dev.peanuts.mods.SwitchuPatches.has(titleId, builds(titleId, null))) return true;   // SWITCHU: the game's patches
         for (CheatSources.Source s : CheatSources.list(folder)) if (s.enabled && !s.files().isEmpty()) return true;
         return false;
     }
