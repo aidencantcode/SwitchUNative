@@ -143,6 +143,14 @@ HLE_FORCE_BIG("_ZN2nn2oe14ExecuteProgramEiPKvm", "launch another program of the 
     fprintf(f, "index=%d\nparam=%s\nfrom=%d\n", index, hx, me && *me ? atoi(me) : 0); fclose(f);
     dm_host_shutdown("ExecuteProgram");
 }
+// SWITCHU(upstream-candidate): restart this program with a launch parameter (DELTARUNE 1.10, SDK 18.3: its chapter select restarts the game with the chapter to load, popped
+// with TryPopLaunchParameter). The SDK's own path asks am for a storage (null read in applet::CreateStorage, the host has no am). It is ExecuteProgram of this program's
+// own index: the launcher (exec_program on) starts the same game again with the parameter
+HLE_FORCE_BIG("_ZN2nn2oe14RestartProgramEPKvm", "restart this program with a launch parameter: ExecuteProgram of its own index", void, h_oe_RestartProgram, const void *param, size_t n) {
+    const char *me = getenv("DM_PROGRAM_INDEX");
+    LOG("oe::RestartProgram(%zu bytes of parameters): this program again", n);
+    h_oe_ExecProgram(me && *me ? atoi(me) : 0, param, n);
+}
 HLE_FORCE("_ZN2nn2oe16DisableRecordingEv", "video recording switch; the host has no system recording", void, h_oe_DisableRec, void) {}
 // Silence the game's sound in system video captures (through am; FINAL FANTASY RESONANCE imports both): the host records nothing
 HLE_FORCE("_ZN2nn2oe13MuteRecordingEv", "mute the sound of system video recording; the host has no system recording", void, h_oe_MuteRec, void) {}
