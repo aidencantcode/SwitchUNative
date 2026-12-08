@@ -42,6 +42,7 @@ DM_BUNDLE_ID	switch	Overrides the iOS app's bundle ID in `build_ipa.sh` (default
 DM_CHEATS	path	Folder of Atmosphère cheat files: `<folder>/<build ID>.txt` or an SD-card layout (`atmosphere/contents/<title ID>/cheats/`) under it (default `<DM_ROOT>/cheats`); the Mac menu lists and toggles them; the Android launcher sets it to the game's merged folder while Game settings › Cheats is on
 DM_CHEATS_ANY_BUILD	switch	`1` loads a cheat file written for another build of the game when it is the only one (its addresses may not fit: for `cheat_anchor.py` checks)
 DM_CHEATS_DEBUG	diagnostic	Logs every memory write a cheat makes and the cheat file context the menu's "another version" rows come from
+DM_CHEATS_MASTERS_ALWAYS	switch	`1` runs a cheat file's masters with every cheat off, as Atmosphère does (SWITCHU: by default they wait until a cheat is on)
 DM_CHEATS_ON	switch	Comma-separated cheat names turned on at launch, besides the saved per-build enabled states
 DM_CHEATS_WINDOW	switch	`1` opens the Mac Cheats panel beside the game from the start
 DM_CODEC_STATS	diagnostic	`1` (off by default): an nn::codec video decoder logs one line every 5 s of a stream: the decode time a packet (on its decode thread, or the game's submitting thread with `DM_CODEC_THREAD=0`), how evenly the game takes pictures and how many gaps passed 1.5 times the median, the game's reads that found no picture yet, the pictures waiting for a released buffer and the packets refused (`hle_codec_video.c` `cv_stat_*`)

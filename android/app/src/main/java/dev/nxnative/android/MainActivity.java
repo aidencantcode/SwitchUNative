@@ -82,6 +82,7 @@ public final class MainActivity extends Activity {
         if (!onHome()) dev.peanuts.ui.PagePlace.restore(saved, pageScroll());   // PEANUTS: made again (a fold, dark mode, Android ended the process): the page where it was (dev.peanuts.ui.PagePlace)
         if (saved == null) { setIntent(gated(getIntent())); fromIntent(getIntent()); if (!dev.peanuts.GameReturn.back(this, getIntent())) dev.peanuts.users.WhoPlaysActivity.appOpened(this, getIntent()); /* PEANUTS: Home made anew by the app's icon while a game runs (GameReturn); else, opened by the icon, "Who's playing?" first with two users or more (dev.peanuts.users) */ }   // start() reads no_pause from getIntent() too
         GpuGl.probe(this, () -> { if (!isFinishing() && settingsGame != null) gameSettingsAgain(); });   // the GPU's name and, before any readiness check, the system driver's facts for the recommendations
+        CheatsDb.onStart(this);   // SWITCHU: the built-in cheats database: the APK's snapshot extracted, then an update check at most once a day
         Updater.onStart(this);   // the release app: a newer release on GitHub opens the update popup (once per process start: not on a resume or a rotation)
         dev.peanuts.ctl.Ctl.attach(this);   // PEANUTS: control commands that waited for this screen run now (they come from dev.peanuts.ctl's own queue, never from this intent)
     }
@@ -344,6 +345,15 @@ public final class MainActivity extends Activity {
         LinearLayout upd = settingsCard(content);
         updateRow = new Ui.Setting(this, "🔄", "Check for updates", v -> Updater.checkNow(this)).chevron(this);
         upd.addView(updateRow.view);
+        {   // SWITCHU: the built-in cheats database (CheatsDb): its release, and a check for a newer one
+            final Ui.Setting[] cdb = new Ui.Setting[1];
+            cdb[0] = new Ui.Setting(this, "🧪", "Cheats database", v -> {
+                cdb[0].value("Checking…");
+                CheatsDb.checkNow(this, m -> { cdb[0].value(cheatsDbLine()); android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_LONG).show(); });
+            }).chevron(this);
+            cdb[0].value(cheatsDbLine());
+            upd.addView(cdb[0].view);
+        }
         upd.addView(new Ui.Setting(this, "📖", "Questions and answers", v -> openLink(WIKI_URL)).chevron(this)   // PEANUTS: was "Player wiki" (WIKI_URL)
                 .value("Building, playing, updating and what to try when something fails (opens the browser)").view);   // PEANUTS
 
@@ -489,6 +499,12 @@ public final class MainActivity extends Activity {
         return names.isEmpty() ? " · no game uses it yet" : " · only " + String.join(", ", names);
     }
     // SWITCHU end
+
+    /** SWITCHU: the Cheats database row's line (CheatsDb) */
+    private static String cheatsDbLine() {
+        String v = CheatsDb.version();
+        return v.isEmpty() ? "Not installed yet · tap to check" : CheatsDb.count() + " cheat files, " + v + " · switch-cheats-db (GBAtemp's authors) · tap to check for newer";
+    }
 
     private void refreshSettings() {
         if (overlayRow == null) return;

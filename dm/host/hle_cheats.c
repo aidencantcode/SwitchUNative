@@ -55,6 +55,7 @@
 //   DM_CHEATS_ANY_BUILD=1   with no file of this build, load the folder's single .txt of another build, with a warning
 //   DM_CHEATS_ON=<n>,…      cheats turned on by name at launch (the menu's own toggle states stay what they were)
 //   DM_CHEATS_DEBUG=1       log every applied write (cheat name, where, value)
+//   DM_CHEATS_MASTERS_ALWAYS=1  masters run with every cheat off too, as Atmosphère runs them (SWITCHU: by default they wait for a cheat: plain_on)
 #include "dm.h"
 #include "dm_input.h"   // dm_cheats_keys, the key mask the type-8 conditional reads
 #include <sys/mman.h>
@@ -985,10 +986,21 @@ static void states_save(void);
 // Does cheat c take part in a pass's half (0 = the masters, 1 = the enabled plain cheats in file order)? Not a broken,
 // dead or label entry, not a master in safe mode (they wait for the player too), not a plain cheat that is off. One
 // place for the pass and for the dry run, which replays the same order
+// SWITCHU: whether a plain cheat is on. The masters wait for one: the launcher hands every covered game its built-in cheats database file
+// (CheatsDb.java) with each cheat off, and a master is setup code (often a hook written into main) that the player did not ask for while nothing
+// is on. When the last cheat goes off, the master's code words go back with the rest (pn_pass_begin). DM_CHEATS_MASTERS_ALWAYS=1: Atmosphère's way
+static int plain_on(void) {
+    static int always = -1;
+    if (always < 0) { const char *e = getenv("DM_CHEATS_MASTERS_ALWAYS"); always = e && atoi(e) > 0; }
+    if (always) return 1;
+    for (int i = 0; i < g_ncheat; i++) { const cheat_t *o = &g_cheat[i]; if (o->on && !o->master && !o->label && !o->broken && !o->dead) return 1; }
+    return 0;
+}
 static int pass_runs(const cheat_t *c, int half) {
     if (c->broken || c->dead || c->label) return 0;
     if ((half == 0) != (c->master != 0)) return 0;
     if (half == 0 && g_safe) return 0;
+    if (half == 0 && !plain_on()) return 0;   // SWITCHU: the masters wait for a plain cheat (plain_on)
     if (half && !c->on) return 0;
     return 1;
 }

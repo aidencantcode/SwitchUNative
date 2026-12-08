@@ -258,10 +258,15 @@ final class Cheats {
 
     /** The profile's file in a pack for this build (&lt;pack&gt;/cheats/&lt;build&gt;.txt), null when the pack has none (made before the game had cheats: Prepare again) */
     static File packFile(File packDir, String build) {
-        if (packDir == null || build == null) return null;
-        File f = new File(new File(packDir, "cheats"), build + ".txt");
-        return f.isFile() ? f : null;
+        if (build == null) return null;
+        File f = packDir == null ? null : new File(new File(packDir, "cheats"), build + ".txt");
+        if (f != null && f.isFile()) return f;
+        File r = dbRoot, d = r == null ? null : new File(r, build.toUpperCase(Locale.ROOT) + ".txt");   // SWITCHU: the built-in cheats database (CheatsDb)
+        return d != null && d.isFile() ? d : null;
     }
+
+    /** SWITCHU: the built-in cheats database's folder (CheatsDb.init; null in the JVM tests): &lt;build&gt;.txt files, the game's own cheats when its pack has none */
+    static volatile File dbRoot;
 
     /** The imported files kept for the game, sorted by name (the merge order) */
     static List<File> importedFiles(File folder) {

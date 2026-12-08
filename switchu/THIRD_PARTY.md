@@ -19,3 +19,11 @@ Beyond what Peanuts Native and Banana Native include (see [../android/NOTICE.md]
 > IN THE SOFTWARE.
 
 Copyright (c) ybouane (https://github.com/ybouane).
+
+## switch-cheats-db (built-in cheats)
+
+The APK's built-in cheats (`android/app/src/main/assets/cheats_db.zip`, made at build time by `switchu/cheats_db.py`; updated in the app by
+`CheatsDb.java`) are the gameplay codes of [HamletDuFromage/switch-cheats-db](https://github.com/HamletDuFromage/switch-cheats-db), a daily
+mirror of [GBAtemp's cheat collection](https://gbatemp.net/download/cheat-codes-sxos-and-ams-main-cheat-file-updated.36311/), kept to the games
+SwitchUNative supports. All credit goes to the authors of the cheat codes, named in each file. The database publishes no licence; its codes
+are not stored in this repository.

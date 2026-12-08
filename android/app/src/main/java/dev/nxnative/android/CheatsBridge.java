@@ -135,6 +135,7 @@ public final class CheatsBridge {
         File folder = folder(c, titleId);
         try {
             Profile p = Profile.of(titleId);
+            if (!CheatSources.appKnown(folder) && !master && CheatsDb.has(builds(titleId, null))) CheatSources.appEnabled(folder, true);   // SWITCHU: the built-in cheats database's file is on at first (every cheat in it stays off until the player turns it on)
             if (!CheatSources.appKnown(folder) && (master || p != null && p.cheats)) CheatSources.appEnabled(folder, master);   // only a game that has had the switch writes a state
             List<CheatSources.Source> moved = CheatSources.migrate(folder, System.currentTimeMillis());
             if (!moved.isEmpty()) android.util.Log.i("peanuts", "cheats: " + titleId + ": " + moved.size() + " imported file(s) are sources now");
@@ -178,7 +179,7 @@ public final class CheatsBridge {
         migrate(folder);
         int n = CheatSources.list(folder).size();
         Profile p = Profile.of(g.titleId);
-        boolean own = p != null && p.cheats;   // a profile with its own cheat file
+        boolean own = p != null && p.cheats || CheatsDb.has(builds(g.titleId, g.packDir));   // SWITCHU: or the built-in cheats database   // a profile with its own cheat file
         String value = own ? (n == 0 ? "The game's own" : "The game's own and " + n + " imported") : n == 0 ? "None imported yet" : n + " imported";
         Ui.Setting row = new Ui.Setting(a, "", a.getString(R.string.cheats_files_title), v -> sheet(a, g, again)).value(value)
                 .note("Atmosphère, Eden or Ryujinx cheats for this game's build: a .txt, a .zip or a folder").chevron(a).sub();
@@ -195,7 +196,7 @@ public final class CheatsBridge {
         File shipped = g.packDir != null && build != null ? Cheats.packFile(new File(g.packDir), build) : null;
         List<CheatSources.Source> sources = CheatSources.list(folder);
         List<String> items = new ArrayList<>();
-        boolean own = p != null && p.cheats;
+        boolean own = p != null && p.cheats || CheatsDb.has(builds(g.titleId, g.packDir));   // SWITCHU: or the built-in cheats database
         if (own) items.add(shipped != null ? a.getString(R.string.cheats_shipped, shipped.getName()) : a.getString(R.string.cheats_shipped_missing));
         for (CheatSources.Source s : sources) items.add(sourceLine(s, build));
         items.add(a.getString(R.string.cheats_import_file));

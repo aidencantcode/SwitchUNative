@@ -20,3 +20,6 @@ HANDOFF*.md
 ONDEVICE*.md
 STUTTER-TEST*.md
 *.internal.md
+
+# SWITCHU: the built-in cheats database, made at build time by switchu/cheats_db.py (its codes are not kept in the repository)
+android/app/src/main/assets/cheats_db.zip

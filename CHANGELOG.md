@@ -7,6 +7,14 @@ Everything Peanuts Native changed is in its own release notes.
 
 ## Unreleased
 
+### Built-in cheats
+- **Cheats come with the app** for 102 of the 170 supported games (39 of them for the exact version their profile runs): the gameplay codes of
+  [switch-cheats-db](https://github.com/HamletDuFromage/switch-cheats-db) (GBAtemp's collection; all credit to the codes' authors), extracted on the
+  first start. Every cheat is off until you turn it on in the in-game **Quick menu › Cheats** (live, with All off) or in Mods & Cheats.
+- **Updates:** the app checks the database at most once a day and takes a newer release; Settings › Updates › **Cheats database** checks now.
+- A cheat file's master codes (setup code, often a hook in the game's code) now wait until a cheat is on, and go back when the last one is turned off
+  (`DM_CHEATS_MASTERS_ALWAYS=1` runs them always, as Atmosphère does).
+
 ### New games
 - **Dying Light Platinum Edition** (update 1.0.5): a new profile. Plays on an AYN Odin 3 at **60 fps** by default (the game's own rate is 30; caps up to 120,
   64 to 88 fps there). Its movies drew one flat colour: the engine hands the decoder its own frame memory with a capacity of 8 and copies from it afterwards,
