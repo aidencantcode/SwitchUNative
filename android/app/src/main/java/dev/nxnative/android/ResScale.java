@@ -25,8 +25,14 @@ final class ResScale {
         return 2;   // anything else stored: 1x
     }
 
-    /** A game without the row: its profile has a render_cfg row (its own Resolution and Upscaling quality) */
-    static boolean hidden(String id) { Profile p = Profile.of(id); return p != null && p.renderCfg(); }
+    /**
+     * SWITCHU: games that draw wrong with their render targets scaled, so they always start at 1x. DREDGE (Unity 2021.3): at 1.25x its dark geometry and the
+     * intro's black turn red on an AYN Odin 3 (Turnip), at 1x it is right (2026-12-07)
+     */
+    private static final java.util.Set<String> UNSCALED = java.util.Set.of("01008CD0172D6000");
+
+    /** A game without the row: its profile has a render_cfg row (its own Resolution and Upscaling quality), or it is one of UNSCALED */
+    static boolean hidden(String id) { Profile p = Profile.of(id); return p != null && p.renderCfg() || UNSCALED.contains(id); }
 
     /** The default for every game, in quarters (1x when nothing is chosen) */
     static int global(Context c) { return QUARTERS[index(Prefs.of(c).getInt(KEY, ONE))]; }
