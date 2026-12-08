@@ -1506,6 +1506,13 @@ static uint8_t *cmd_alloc_keep(cmd_t *o, uint32_t size, uint32_t keep) {
     for (int tries = 0; !o->cur || o->cur + size + keep > o->end; tries++) {
         // The game's callback cannot supply enough (newer-SDK games hand out small chunks sized for real-device commands, or disable the callback and manage memory themselves): continue recording in a host segment instead of aborting
         if ((!o->cb || tries == 2) && size + keep <= HOSTSEG_SMALL && cmdarena_reopen(o)) break;   // PEANUTS: #807
+        // SWITCHU: DM_NVN_CMD_OVERFLOW_HOST=1 (a profile option: Sniper Elite 4). A recording that outgrows its memory goes on in a host segment instead of asking the game.
+        // Sniper Elite 4 records its G-buffer pass setup once at load into a 1 KB slot sized for real-device commands and submits that handle every frame; our records
+        // are larger, the SET_RT of its four targets overflowed, and the game's callback handed out memory from its per-frame ring. The JUMP led there, the ring was
+        // recorded over a few frames later, and from then on the geometry was drawn with depth only: the lighting read a G-buffer left from the first frames.
+        // A host segment hangs off the slot's guest range and is reclaimed when the game gives that range out again (hostseg_release)
+        { static int ovh = -1; if (ovh < 0) { const char *e = getenv("DM_NVN_CMD_OVERFLOW_HOST"); ovh = e && atoi(e) > 0; }
+          if (ovh && o->recording == 1 && o->cur) { size_t sz = hostseg_size(o, 0, size + keep); cmd_new_segment(o, hostseg_take(o, sz), sz); break; } }
         if (!o->cb || tries == 2) {
             static int once; if (!once++) LOG("[nvn] command memory: the game's callback did not add enough (cb=%p, need %u bytes), using a host-lent segment", (void *)o->cb, size + keep);
             size_t sz = hostseg_size(o, 0, size + keep); cmd_new_segment(o, hostseg_take(o, sz), sz); break;

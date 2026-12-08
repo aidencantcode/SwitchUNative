@@ -409,8 +409,8 @@ static int g_zdir, g_zlog_pass; static uint32_t g_zlog_n, g_zpart_d;
 static uint32_t g_rtl_gen = UINT32_MAX, g_rtl_w, g_rtl_h, g_rtl_d; static int g_rtl_pass; static _Atomic int g_rtl_lines;
 static int rtl_size(uint32_t w, uint32_t h) {
     uint32_t g = atomic_load_explicit(&vka_env_gen, memory_order_relaxed);
-    if (g != g_rtl_gen) { g_rtl_gen = g; g_rtl_w = g_rtl_h = 0; char b[64]; unsigned a, c; if (vka_env_str("DM_VK_RT_LOG", b, sizeof b) && sscanf(b, "%ux%u", &a, &c) == 2) { g_rtl_w = a; g_rtl_h = c; } }
-    return g_rtl_w && w == g_rtl_w && h == g_rtl_h;
+    if (g != g_rtl_gen) { g_rtl_gen = g; g_rtl_w = g_rtl_h = 0; char b[64]; unsigned a, c; if (vka_env_str("DM_VK_RT_LOG", b, sizeof b)) { if (!strcmp(b, "any")) g_rtl_w = g_rtl_h = UINT32_MAX; else if (sscanf(b, "%ux%u", &a, &c) == 2) { g_rtl_w = a; g_rtl_h = c; } } }
+    return g_rtl_w && (g_rtl_w == UINT32_MAX || (w == g_rtl_w && h == g_rtl_h));   // SWITCHU: "any" logs every pass
 }
 static int rtl_room(void) { int lim = VKA_ENV("DM_VK_RT_LOG_LINES", 400), n = atomic_load(&g_rtl_lines); while (n < lim) if (atomic_compare_exchange_weak(&g_rtl_lines, &n, n + 1)) return 1; return 0; }
 static uint64_t key_of(const prog_t *p, int st) { vka_progsh ps; return p && vka_prog_shaders(p, &ps) && ps.sh[st] ? ps.sh[st]->key : 0; }   // DM_VK_RT_LOG
@@ -796,7 +796,7 @@ static int rp_begin(const p_set_rt *rt, int has_rt, const p_scissor *sc, int has
     if (dp) { g_zs.npb++; if (dp->loadOp == VK_ATTACHMENT_LOAD_OP_CLEAR) g_zs.nlc++; for (int k = 0; k < nlate; k++) if (late[k]->asp & VK_IMAGE_ASPECT_DEPTH_BIT) g_zs.ncl++; }
     g_rtl_pass = rtl_size(w, h); g_rtl_d = 0;
     if (g_rtl_pass && rtl_room()) {   // DM_VK_RT_LOG: the pass's targets
-        char b[600]; size_t bn = 0;
+        char b[2400]; size_t bn = 0;
         for (int i = 0; i < n && bn < sizeof b; i++) if (ca[i].imageView) {
             const VkClearColorValue *c = &ca[i].clearValue.color;
             bn += (size_t)snprintf(b + bn, sizeof b - bn, " c%d serial %llu VkFormat %d %s", i, has_rt && rt->color[i] ? (unsigned long long)rt->color[i]->serial : 0ull, R.cf[i],
@@ -804,6 +804,15 @@ static int rp_begin(const p_set_rt *rt, int has_rt, const p_scissor *sc, int has
             if (ca[i].loadOp == VK_ATTACHMENT_LOAD_OP_CLEAR && bn < sizeof b) bn += (size_t)snprintf(b + bn, sizeof b - bn, " (%g %g %g %g / %08x %08x %08x %08x)", c->float32[0], c->float32[1], c->float32[2], c->float32[3],
                                                                                           c->uint32[0], c->uint32[1], c->uint32[2], c->uint32[3]);
         }
+        // SWITCHU (diagnostic): the game's colour targets this pass left out, and why
+        for (int i = 0; i < n && bn < sizeof b; i++) if (!ca[i].imageView) {
+            const tex_t *t = rt->color[i]; vka_img *im = t ? vka_tex_get(t, g_cb) : NULL; vka_fmt f; int fok = t && vka_fmt_of(rt->has_cview[i] && rt->cview[i].set_format ? rt->cview[i].format : t->d.format, &f);
+            bn += (size_t)snprintf(b + bn, sizeof b - bn, " c%d LEFT OUT (texture %s serial %llu format %#x %ux%u levels %d, image %s usage %#x kind %d, format %s, view set levels %d base %d layers %d)", i, t ? "set" : "none",
+                                   t ? (unsigned long long)t->serial : 0ull, t ? (unsigned)t->d.format : 0u, t ? (unsigned)t->d.width : 0u, t ? (unsigned)t->d.height : 0u, t ? t->d.levels : 0,
+                                   im ? "made" : "none", im ? (unsigned)im->usage : 0u, im ? im->f.kind : -1, fok ? "mapped" : "unmapped",
+                                   rt->has_cview[i] ? rt->cview[i].set_levels : -1, rt->has_cview[i] ? (int)rt->cview[i].base_level : -1, rt->has_cview[i] ? rt->cview[i].set_layers : -1);
+        }
+        if (bn < sizeof b) bn += (size_t)snprintf(b + bn, sizeof b - bn, " (game colour targets %d)", n);
         if (dp && bn < sizeof b) bn += (size_t)snprintf(b + bn, sizeof b - bn, " depth serial %llu VkFormat %d %s %g", rt->depth ? (unsigned long long)rt->depth->serial : 0ull, R.df,
                                                       dp->loadOp == VK_ATTACHMENT_LOAD_OP_CLEAR ? "CLEAR" : "LOAD", dp->clearValue.depthStencil.depth);
         if (sp && bn < sizeof b) snprintf(b + bn, sizeof b - bn, " stencil %s %u", sp->loadOp == VK_ATTACHMENT_LOAD_OP_CLEAR ? "CLEAR" : "LOAD", sp->clearValue.depthStencil.stencil);
@@ -2329,6 +2338,41 @@ static int resolve(const prog_t *p, int st, vka_shader **out, unsigned *bad) {
 // With VK_EXT_vertex_input_dynamic_state the descriptions are set per draw, else they go into the pipeline key
 static struct { VkVertexInputBindingDescription2EXT b[33]; VkVertexInputAttributeDescription2EXT a[32]; uint32_t nb, na, used, zb; int zero, instance_stream; } VI;   // PEANUTS: bounded draw ranges
 static uint32_t g_vi_ser;   // raised at each vin_build: VI may have changed
+// SWITCHU(upstream-candidate): vertex streams Adreno cannot fetch as laid out. Sniper Elite 4's terrain and foliage streams have an 18-byte stride (an RGB16 position, then
+// RGBA16F at offset 6): Vulkan allows it, but on the Odin 3's Adreno 830 (Turnip) the foliage flickered with them bound as laid out, and stopped with this
+// repack (2026-12-08; the stretched slabs first blamed on it were the G-buffer's lost targets: hle_nvn.c DM_NVN_CMD_OVERFLOW_HOST). A stream whose stride or any attribute offset is not a multiple of 4 is repacked: each attribute it feeds at a 4-byte aligned offset in a copy made in
+// scratch memory at the draw (vin_bind), the descriptions built for that layout (vin_build). DM_VK_VB_REPACK=0 (Android, restart): bound as the game laid it out
+static struct { uint32_t mask; uint32_t stride[16], src_stride[16]; uint8_t n[16]; uint16_t src[16][16], dst[16][16], len[16][16]; } RP;
+static uint64_t g_rp_draws, g_rp_bytes;
+static uint64_t g_rp_lo, g_rp_hi = UINT64_MAX;   // the vertices the next vin_bind's draw reads (draw_body; all of them when unknown)
+// A stream bound far larger than one draw reads (Sniper Elite 4's terrain: 95 MB, one pool) is kept as a repacked mirror for the run, made once per buffer, stride and layout;
+// each draw rewrites only its own vertices from guest memory before it is bound (the same bytes while the GPU may read them: data the game streams in is picked up)
+typedef struct { uint64_t addr, size, sig; uint32_t ss, ds; VkBuffer buf; VkDeviceMemory mem; uint8_t *ptr; uint64_t bytes; } rp_mirror;
+static rp_mirror g_rpm[16]; static int g_rpm_n;
+static rp_mirror *rp_mirror_of(uint64_t addr, uint64_t size, uint32_t ss, uint32_t ds, uint64_t sig, uint64_t bytes) {
+    for (int i = 0; i < g_rpm_n; i++) if (g_rpm[i].addr == addr && g_rpm[i].size == size && g_rpm[i].ss == ss && g_rpm[i].ds == ds && g_rpm[i].sig == sig) return &g_rpm[i];
+    if (g_rpm_n >= 16 || bytes > (512ull << 20)) return NULL;
+    rp_mirror *m = &g_rpm[g_rpm_n]; memset(m, 0, sizeof *m);
+    VkBufferCreateInfo bi = {VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = bytes, .usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT};
+    if (vk.vkCreateBuffer(V.dev, &bi, NULL, &m->buf)) return NULL;
+    VkMemoryRequirements mr; vk.vkGetBufferMemoryRequirements(V.dev, m->buf, &mr);
+    uint32_t t = vka_mem_type(mr.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, 0);
+    VkMemoryAllocateInfo ai = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, .allocationSize = mr.size, .memoryTypeIndex = t};
+    void *ptr = NULL;
+    if (t == UINT32_MAX || vk.vkAllocateMemory(V.dev, &ai, NULL, &m->mem) || vk.vkBindBufferMemory(V.dev, m->buf, m->mem, 0) || vk.vkMapMemory(V.dev, m->mem, 0, VK_WHOLE_SIZE, 0, &ptr)) {
+        VRED("repacked vertex mirror of %llu bytes not allocated", (unsigned long long)bytes); if (m->mem) vk.vkFreeMemory(V.dev, m->mem, NULL); vk.vkDestroyBuffer(V.dev, m->buf, NULL); return NULL; }
+    memset(ptr, 0, (size_t)bytes);
+    m->addr = addr; m->size = size; m->ss = ss; m->ds = ds; m->sig = sig; m->ptr = ptr; m->bytes = bytes; g_rpm_n++;
+    VLOG("repacked vertex mirror %d: stream at %#llx (%llu bytes, stride %u) as %llu bytes at stride %u", g_rpm_n, (unsigned long long)addr, (unsigned long long)size, ss, (unsigned long long)bytes, ds);
+    return m;
+}
+static int vb_repack_on(void) { static int on = -1; if (on < 0) { const char *e = getenv("DM_VK_VB_REPACK"); on = !(e && *e == '0'); } return on; }
+static uint32_t vin_fmt_bytes(int f) {   // the bytes an NVN vertex format reads (0: unknown)
+    if (f >= 0x01 && f <= 0x30) { int n = (f - 1) / 12 + 1, col = (f - 1) % 12; return (uint32_t)n * (col < 4 ? 1u : col < 9 ? 2u : 4u); }
+    if (f >= 0x51 && f <= 0x68) { int i = (f - 0x51) >> 1; return (uint32_t)(i / 3 + 1) * (uint32_t)((8 << (i % 3)) / 8); }
+    if (f == 0x3D || f == 0x69 || f == 0x3F || f == 0x9A || f == 0x3E || f == 0x6A || f == 0x6B || f == 0x6C) return 4;
+    return 0;
+}
 static void vin_build(const vka_dstate *d, const vka_shader *vs, vka_gkey *k) {
     VI.nb = VI.na = VI.used = 0; VI.zero = VI.instance_stream = 0; g_vi_ser++;   // PEANUTS: bounded draw ranges
     VI.zb = V.max_vin_bindings > 32 ? 31 : V.max_vin_bindings > 16 ? V.max_vin_bindings - 1 : 15;   // the zero buffer's binding: past the 16 streams when the device has room
@@ -2346,16 +2390,44 @@ static void vin_build(const vka_dstate *d, const vka_shader *vs, vka_gkey *k) {
             VI.a[VI.na++] = (VkVertexInputAttributeDescription2EXT){VK_STRUCTURE_TYPE_VERTEX_INPUT_ATTRIBUTE_DESCRIPTION_2_EXT, NULL, loc, VI.zb, f, 0};
             VI.zero = 1; continue;
         }
+        { static uint64_t vseen[4]; unsigned vb = a->fmt & 255;   // SWITCHU: a mapped format the device cannot fetch (Adreno lacks several 3-component ones) reads garbage, with no error
+          if (!(vseen[vb >> 6] >> (vb & 63) & 1)) { vseen[vb >> 6] |= 1ull << (vb & 63); VkFormatProperties vp; vk.vkGetPhysicalDeviceFormatProperties(V.pd, f, &vp);
+            int ok = (vp.bufferFeatures & VK_FORMAT_FEATURE_VERTEX_BUFFER_BIT) != 0;
+            if (!ok) VRED("vertex attribute format %#x as VkFormat %d: the device cannot fetch it as a vertex attribute", a->fmt, f);
+            else if (getenv("DM_VK_VFMT_LOG")) VLOG("vertex attribute format %#x as VkFormat %d (%s input)", a->fmt, f, want == 0 ? "float" : want == 1 ? "sint" : "uint"); } }
         uint32_t st = a->stream & 15;
         VI.a[VI.na++] = (VkVertexInputAttributeDescription2EXT){VK_STRUCTURE_TYPE_VERTEX_INPUT_ATTRIBUTE_DESCRIPTION_2_EXT, NULL, loc, st, f, a->offset};
         VI.used |= 1u << st;
+    }
+    RP.mask = 0;
+    if (vb_repack_on()) for (uint32_t st = 0; st < 16; st++) if (VI.used >> st & 1) {
+        uint32_t sd = d->stream[st].stride, bad = sd & 3, n = 0, ok = 1;
+        int idx[32];
+        for (uint32_t i = 0; i < VI.na; i++) if (VI.a[i].binding == st) { if (VI.a[i].offset & 3) bad = 1; if (n < 16) idx[n++] = (int)i; else ok = 0; }
+        if (!bad || !ok || !n) continue;
+        // attributes in source order; one at the same offset and size as an earlier one shares its copy
+        for (uint32_t x = 1; x < n; x++) for (uint32_t y = x; y > 0 && VI.a[idx[y - 1]].offset > VI.a[idx[y]].offset; y--) { int t = idx[y]; idx[y] = idx[y - 1]; idx[y - 1] = t; }
+        uint32_t cur = 0, m = 0;
+        for (uint32_t x = 0; x < n && ok; x++) {
+            VkVertexInputAttributeDescription2EXT *va = &VI.a[idx[x]];
+            const va_st *a = va->location < 16 && (int)va->location < d->nattr ? &d->attr[va->location] : NULL;
+            uint32_t len = a ? vin_fmt_bytes(a->fmt) : 0;
+            if (!len || len > 16) { ok = 0; break; }
+            uint32_t j = 0; for (; j < m; j++) if (RP.src[st][j] == va->offset && RP.len[st][j] == len) break;
+            if (j == m) { if (m && va->offset < RP.src[st][m - 1] + RP.len[st][m - 1]) { ok = 0; break; }   // overlapping attributes: left as they are
+                          RP.src[st][m] = (uint16_t)va->offset; RP.len[st][m] = (uint16_t)len; RP.dst[st][m] = (uint16_t)cur; cur += (len + 3) & ~3u; m++; }
+            va->offset = RP.dst[st][j];
+        }
+        if (!ok) { static _Atomic int nw; if (atomic_fetch_add(&nw, 1) < 4) VRED("vertex stream %u: stride %u with unaligned attributes that cannot be repacked: bound as it is", st, sd); continue; }
+        RP.mask |= 1u << st; RP.n[st] = (uint8_t)m; RP.src_stride[st] = sd; RP.stride[st] = sd ? (cur < 4 ? 4 : cur) : 0;
+        { static _Atomic int nl; if (atomic_fetch_add(&nl, 1) < 4) VLOG("vertex stream %u: stride %u with unaligned attributes, repacked to stride %u (%u attributes)", st, sd, RP.stride[st], m); }
     }
     for (uint32_t st = 0; st < 16; st++) if (VI.used >> st & 1) {
         // PEANUTS: with zero stride every fetch addresses the same element, independently of the instance or divisor.
         uint32_t div = d->stream[st].stride ? d->stream[st].divisor : 0;
         if (div) VI.instance_stream = 1;
         if (div > 1 && !V.divisor) { VRED_ONCE("instance divisor %u and no vertexAttributeInstanceRateDivisor: drawn with divisor 1", div); div = 1; }
-        VI.b[VI.nb++] = (VkVertexInputBindingDescription2EXT){VK_STRUCTURE_TYPE_VERTEX_INPUT_BINDING_DESCRIPTION_2_EXT, NULL, st, d->stream[st].stride,
+        VI.b[VI.nb++] = (VkVertexInputBindingDescription2EXT){VK_STRUCTURE_TYPE_VERTEX_INPUT_BINDING_DESCRIPTION_2_EXT, NULL, st, RP.mask >> st & 1 ? RP.stride[st] : d->stream[st].stride,
                                                                div ? VK_VERTEX_INPUT_RATE_INSTANCE : VK_VERTEX_INPUT_RATE_VERTEX, div ? div : 1};
     }
     if (VI.zero) VI.b[VI.nb++] = (VkVertexInputBindingDescription2EXT){VK_STRUCTURE_TYPE_VERTEX_INPUT_BINDING_DESCRIPTION_2_EXT, NULL, VI.zb, 0, VK_VERTEX_INPUT_RATE_VERTEX, 1};
@@ -2391,7 +2463,40 @@ static void vin_bind(const vka_dstate *d) {
         VkBuffer b = g_zero.buf; VkDeviceSize o = g_zero.off, sz = 65536;
         uint64_t addr = d->vbuf[st].address, size = d->vbuf[st].size;
         if (addr && size) { VkBuffer cb; VkDeviceSize co; uint64_t run = vka_gpu_addr_run(addr, size, &cb, &co);   // PEANUTS: a zero-size binding reads zeros (as Maxwell and nvn_mtl.m)
+                    if (run && run < size) { static _Atomic int nshort; if (atomic_fetch_add(&nshort, 1) < 8) VRED("vertex stream %u at %#llx: %llu of its %llu bytes in one placed run, the rest reads zeros", st, (unsigned long long)addr, (unsigned long long)run, (unsigned long long)size); }   // SWITCHU: diagnostic
                     if (run) { b = cb; o = co; sz = run; } else { UNPLACED(UNP_VERTEX, addr); VRED_ONCE("vertex stream at %#llx is not in placed guest RAM: it reads zeros", (unsigned long long)addr); } }   // PEANUTS: counted
+        if ((RP.mask >> st & 1) && addr && size) {   // SWITCHU: the repacked copy (RP above)
+            uint32_t ss = RP.src_stride[st], ds = RP.stride[st]; uint64_t nv = ss ? size / ss : 1;
+            if (ss && size % ss) { uint64_t last = 0; for (uint32_t j = 0; j < RP.n[st]; j++) if (RP.src[st][j] + RP.len[st][j] > last) last = RP.src[st][j] + RP.len[st][j]; if (size % ss >= last) nv++; }
+            uint64_t inb = ss ? size : RP.src[st][RP.n[st] - 1] + RP.len[st][RP.n[st] - 1], outb = nv * (ds ? ds : 16);
+            static uint8_t *tmp; static size_t tcap; vka_span sp;
+            uint64_t lo = g_rp_lo < nv ? g_rp_lo : 0, hi = g_rp_hi < nv ? g_rp_hi : nv;
+            if (ss && inb > (4u << 20) && hi > lo) {   // a large stream: the mirror, the draw's vertices rewritten
+                uint64_t sig = 1469598103934665603ull; for (uint32_t j = 0; j < RP.n[st]; j++) sig = (sig ^ ((uint64_t)RP.src[st][j] << 32 | (uint64_t)RP.dst[st][j] << 16 | RP.len[st][j])) * 1099511628211ull;
+                rp_mirror *m = rp_mirror_of(addr, size, ss, ds, sig, outb);
+                uint64_t span = (hi - lo) * ss;
+                if (m && span <= (64u << 20)) {
+                    if (span > tcap) { uint8_t *t2 = realloc(tmp, (size_t)span); if (t2) { tmp = t2; tcap = (size_t)span; } }
+                    uint64_t rd = lo * ss + span > size ? size - lo * ss : span;
+                    if (span <= tcap && cpu_read(addr + lo * ss, tmp, (size_t)rd)) {
+                        for (uint64_t v = lo; v < hi; v++) for (uint32_t j = 0; j < RP.n[st]; j++) {
+                            uint64_t so = (v - lo) * ss + RP.src[st][j]; if (so + RP.len[st][j] > rd) continue;
+                            memcpy(m->ptr + v * ds + RP.dst[st][j], tmp + so, RP.len[st][j]); }
+                        b = m->buf; o = 0; sz = m->bytes; g_rp_draws++; g_rp_bytes += (hi - lo) * ds;
+                    }
+                } else { static _Atomic int nm; if (atomic_fetch_add(&nm, 1) < 4) VRED("vertex stream %u at %#llx: no repacked mirror (%llu bytes, draw span %llu)", st, (unsigned long long)addr, (unsigned long long)inb, (unsigned long long)span); }
+            } else
+            if (outb && outb <= (64u << 20) && inb <= (64u << 20)) {
+                if (inb > tcap) { uint8_t *t2 = realloc(tmp, (size_t)inb); if (t2) { tmp = t2; tcap = (size_t)inb; } }
+                if (inb <= tcap && cpu_read(addr, tmp, (size_t)inb) && vka_scratch(outb, 4, &sp)) {
+                    memset(sp.ptr, 0, (size_t)outb);
+                    for (uint64_t v = 0; v < nv; v++) for (uint32_t j = 0; j < RP.n[st]; j++) {
+                        uint64_t so = v * ss + RP.src[st][j]; if (so + RP.len[st][j] > inb) continue;
+                        memcpy(sp.ptr + v * ds + RP.dst[st][j], tmp + so, RP.len[st][j]); }
+                    b = sp.buf; o = sp.off; sz = outb; g_rp_draws++; g_rp_bytes += outb;
+                } else { static _Atomic int nf; if (atomic_fetch_add(&nf, 1) < 4) VRED("vertex stream %u at %#llx: the repacked copy was not made (%llu bytes)", st, (unsigned long long)addr, (unsigned long long)inb); }
+            } else { static _Atomic int nb; if (atomic_fetch_add(&nb, 1) < 4) VRED("vertex stream %u at %#llx: %llu bytes, too large to repack", st, (unsigned long long)addr, (unsigned long long)inb); }
+        }
         vb_set(st, b, o, sz, &n0, &nn, rb, ro, rs);
     }
     if (VI.zero) vb_set(VI.zb, g_zero.buf, g_zero.off, 65536, &n0, &nn, rb, ro, rs);
@@ -3299,6 +3404,18 @@ static void draw_body(vka_dstate *d, const p_set_rt *rt, int has_rt, const p_sci
     } else if (!bind_sets(d, sh, &lay, VK_PIPELINE_BIND_POINT_GRAPHICS, NULL)) { g_skipped++; return; }
     PT(6);
     uint32_t fbl_seen = V.fb_loop ? vka_tex_fb_loop_take() : 0;   // PEANUTS: the aspects this draw samples at an attached level of its own pass (vka_tex.c view_of)
+    g_rp_lo = 0; g_rp_hi = UINT64_MAX;   // SWITCHU: the vertices a repacked stream copies (RP)
+    if (RP.mask && !mesh) {
+        if (dw && !ind) { g_rp_lo = (uint64_t)(uint32_t)dw->first; g_rp_hi = g_rp_lo + (uint32_t)dw->count; }
+        else if (di && !ind && di->count > 0) {
+            uint32_t *ix = read_indices(di->ibuf, di->itype, (uint32_t)di->count);
+            if (ix) { uint32_t mn = UINT32_MAX, mx = 0, rst = di->itype == 0 ? 0xFFu : di->itype == 1 ? 0xFFFFu : 0xFFFFFFFFu;
+                      for (int32_t i = 0; i < di->count; i++) { uint32_t v = ix[i]; if (v == rst) continue; if (v < mn) mn = v; if (v > mx) mx = v; }
+                      free(ix);
+                      if (mn <= mx) { int64_t l = (int64_t)di->base_vertex + mn, h = (int64_t)di->base_vertex + mx + 1; if (l >= 0) { g_rp_lo = (uint64_t)l; g_rp_hi = (uint64_t)h; } } }
+        }
+        VBC.valid = 0;   // the mirror's vertices are rewritten per draw: no kept binding skips that
+    }
     if (!mesh && !ijoin) {
         if (istart) {   // the run's table as an instance-rate input at INST_LOC
             VI.b[VI.nb++] = (VkVertexInputBindingDescription2EXT){VK_STRUCTURE_TYPE_VERTEX_INPUT_BINDING_DESCRIPTION_2_EXT, NULL, INST_BIND, 4, VK_VERTEX_INPUT_RATE_INSTANCE, 1};
@@ -3451,6 +3568,79 @@ static void draw_body(vka_dstate *d, const p_set_rt *rt, int has_rt, const p_sci
             VLOG("rt log draw %u vertices: attribute 0 format %#x offset %u stream %u stride %u buffer %#llx size %#llx first %d (-2 - base vertex when indexed); %d vertices read: min %g %g %g %g max %g %g %g %g; raw %08x %08x %08x %08x | %08x %08x %08x %08x",
                  g_rtl_d - 1, a.fmt, a.offset, a.stream, sd, (unsigned long long)base, (unsigned long long)(a.stream < 16 ? d->vbuf[a.stream].size : 0), dw ? dw->first : di ? -2 - di->base_vertex : -1, nv,
                  mn[0], mn[1], mn[2], mn[3], mx[0], mx[1], mx[2], mx[3], raw[0][0], raw[0][1], raw[0][2], raw[0][3], raw[1][0], raw[1][1], raw[1][2], raw[1][3]);
+            // SWITCHU: for 16-bit normalized positions (Sniper Elite 4's RGB16 meshes), whether the indexed mesh holds together: its index range against the stream's size and
+            // its triangles' longest edges against the extent of the vertices they name (a mesh: a few % of it; stale or misread data: most of it)
+            if (di && !ind && base && sd && (a.fmt == 0x1e || a.fmt == 0x1f || a.fmt == 0x2a || a.fmt == 0x2b) && rtl_room()) {
+                int sn = a.fmt == 0x1f || a.fmt == 0x2b, n = cnt < 3072 ? cnt : 3072; n -= n % 3;
+                uint32_t *ix = n > 0 ? read_indices(di->ibuf, di->itype, (uint32_t)n) : NULL;
+                float (*pp)[3] = ix ? calloc((size_t)n, sizeof *pp) : NULL;
+                uint64_t vmax = d->vbuf[a.stream].size / sd; uint32_t imn = UINT32_MAX, imx = 0; int bad = 0, oob = 0;
+                float mn3[3] = {1e30f, 1e30f, 1e30f}, mx3[3] = {-1e30f, -1e30f, -1e30f};
+                for (int v = 0; pp && v < n; v++) {
+                    if (ix[v] < imn) imn = ix[v]; if (ix[v] > imx) imx = ix[v];
+                    int64_t vi = (int64_t)di->base_vertex + ix[v]; uint16_t h[3] = {0};
+                    if (vi < 0 || (uint64_t)vi >= vmax) { oob++; continue; }
+                    if (!cpu_read(base + (uint64_t)vi * sd + a.offset, h, 6)) { bad++; continue; }
+                    for (int c = 0; c < 3; c++) { float f = sn ? (float)(int16_t)h[c] / 32767.f : (float)h[c] / 65535.f; pp[v][c] = f; if (f < mn3[c]) mn3[c] = f; if (f > mx3[c]) mx3[c] = f; }
+                }
+                float dg = 0; for (int c = 0; c < 3; c++) dg += (mx3[c] - mn3[c]) * (mx3[c] - mn3[c]); dg = sqrtf(dg);
+                int t25 = 0, t50 = 0, nt = 0; double sum = 0;
+                for (int t = 0; pp && t + 2 < n && dg > 0; t += 3) {
+                    float e = 0;
+                    for (int k = 0; k < 3; k++) { float *a0 = pp[t + k], *a1 = pp[t + (k + 1) % 3]; float l = sqrtf((a0[0]-a1[0])*(a0[0]-a1[0]) + (a0[1]-a1[1])*(a0[1]-a1[1]) + (a0[2]-a1[2])*(a0[2]-a1[2])); if (l > e) e = l; }
+                    e /= dg; sum += e; nt++; t25 += e > 0.25f; t50 += e > 0.5f;
+                }
+                VLOG("rt log draw %u mesh: prim %d itype %d count %d base vertex %d ibuf %#llx; indices %u..%u of the stream's %llu vertices (%d past its end, %d unreadable); extent %g %g %g - %g %g %g; "
+                     "%d triangles: longest edge %.3f of the extent on average, %d over 1/4, %d over 1/2; first indices %u %u %u %u %u %u",
+                     g_rtl_d - 1, prim, di->itype, cnt, di->base_vertex, (unsigned long long)di->ibuf, imn, imx, (unsigned long long)vmax, oob, bad, mn3[0], mn3[1], mn3[2], mx3[0], mx3[1], mx3[2],
+                     nt, nt ? sum / nt : 0.0, t25, t50, n > 0 && ix ? ix[0] : 0, n > 1 && ix ? ix[1] : 0, n > 2 && ix ? ix[2] : 0, n > 3 && ix ? ix[3] : 0, n > 4 && ix ? ix[4] : 0, n > 5 && ix ? ix[5] : 0);
+                free(pp); free(ix);
+                // the vertex stage's uniform buffers as the guest memory holds them now: address, size, first 8 floats (c8: the position's bias and scale; c9: the instance's matrix)
+                for (int u = 0; u < 16 && rtl_room(); u++) {
+                    vka_range r = d->b.ubo[0][u]; if (!r.addr) continue;
+                    float f[8] = {0}; int ok = cpu_read(r.addr, f, sizeof f);
+                    VLOG("rt log draw %u ubo c%d at %#llx size %#llx (base instance %u, instances %d)%s: %g %g %g %g | %g %g %g %g", g_rtl_d - 1, u, (unsigned long long)r.addr, (unsigned long long)r.size,
+                         d->b.base_instance, di->instances, ok ? "" : " unreadable", f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7]);
+                }
+            }
+            // SWITCHU (diagnostic): DM_VK_DRAW_DUMP=<vertex shader key, hex> (live, with DM_VK_RT_LOG): up to 8 indexed draws of that shader written whole to $DM_TEMP/drawdump-<n>.bin
+            // (chunks: 1 header text, 2 indices, 16+s stream s from its first named vertex, 64+u vertex uniform buffer u) to run its vertex shader on a PC
+            { char kb[40]; static _Atomic int ndump;
+              if (di && !ind && vka_env_str("DM_VK_DRAW_DUMP", kb, sizeof kb) && sh[0] && strtoull(kb, NULL, 16) == sh[0]->key && atomic_load(&ndump) < 8) {
+                int nd = atomic_fetch_add(&ndump, 1); const char *dir = getenv("DM_TEMP"); char path[512];
+                snprintf(path, sizeof path, "%s/drawdump-%d.bin", dir ? dir : ".", nd);
+                FILE *fo = fopen(path, "wb");
+                uint32_t *ix = read_indices(di->ibuf, di->itype, (uint32_t)di->count);
+                if (fo && ix) {
+                    uint32_t imn = UINT32_MAX, imx = 0; for (int v = 0; v < di->count; v++) { if (ix[v] < imn) imn = ix[v]; if (ix[v] > imx) imx = ix[v]; }
+                    char hd[4096]; int hn = snprintf(hd, sizeof hd, "key=%016llx fs=%016llx prim=%d itype=%d count=%d base_vertex=%d base_instance=%u instances=%d imin=%u imax=%u vp=%g,%g,%g,%g nattr=%u",
+                        (unsigned long long)sh[0]->key, (unsigned long long)(sh[1] ? sh[1]->key : 0), prim, di->itype, di->count, di->base_vertex, d->b.base_instance, di->instances, imn, imx,
+                        DY.vp.x, DY.vp.y, DY.vp.width, DY.vp.height, d->nattr);
+                    for (uint32_t ai = 0; ai < d->nattr && ai < 16; ai++) hn += snprintf(hd + hn, sizeof hd - hn, " a%u=%#x,%u,%u", ai, (unsigned)d->attr[ai].fmt, (unsigned)d->attr[ai].offset, (unsigned)d->attr[ai].stream);
+                    for (int st = 0; st < 16; st++) if (d->vbuf[st].address) hn += snprintf(hd + hn, sizeof hd - hn, " s%d=%#llx,%#llx,%u,%u", st, (unsigned long long)d->vbuf[st].address, (unsigned long long)d->vbuf[st].size, (unsigned)d->stream[st].stride, (unsigned)d->stream[st].divisor);
+                    uint32_t tg, ln;
+                    tg = 1; ln = (uint32_t)hn; fwrite(&tg, 4, 1, fo); fwrite(&ln, 4, 1, fo); fwrite(hd, 1, ln, fo);
+                    tg = 2; ln = (uint32_t)di->count * 4; fwrite(&tg, 4, 1, fo); fwrite(&ln, 4, 1, fo); fwrite(ix, 4, (size_t)di->count, fo);
+                    for (int st = 0; st < 16; st++) {
+                        uint32_t sd2 = d->stream[st].stride; if (!d->vbuf[st].address || !sd2) continue;
+                        uint64_t v0, v1;
+                        if (d->stream[st].divisor) { v0 = 0; v1 = (uint64_t)d->b.base_instance + (uint64_t)(di->instances > 0 ? di->instances : 1); }
+                        else { v0 = (uint64_t)((int64_t)di->base_vertex + imn); v1 = (uint64_t)((int64_t)di->base_vertex + imx) + 1; }
+                        uint64_t nb2 = (v1 - v0) * sd2; if (nb2 > (16u << 20)) continue;
+                        uint8_t *buf = malloc((size_t)nb2 + 8); if (!buf) continue;
+                        memcpy(buf, &v0, 8); if (!cpu_read(d->vbuf[st].address + v0 * sd2, buf + 8, (size_t)nb2)) memset(buf + 8, 0xee, (size_t)nb2);
+                        tg = 16 + (uint32_t)st; ln = (uint32_t)nb2 + 8; fwrite(&tg, 4, 1, fo); fwrite(&ln, 4, 1, fo); fwrite(buf, 1, ln, fo); free(buf);
+                    }
+                    for (int u = 0; u < 16; u++) {
+                        vka_range r = d->b.ubo[0][u]; if (!r.addr || !r.size || r.size > 65536) continue;
+                        uint8_t *buf = malloc((size_t)r.size + 8); if (!buf) continue;
+                        memcpy(buf, &r.addr, 8); if (!cpu_read(r.addr, buf + 8, (size_t)r.size)) memset(buf + 8, 0xee, (size_t)r.size);
+                        tg = 64 + (uint32_t)u; ln = (uint32_t)r.size + 8; fwrite(&tg, 4, 1, fo); fwrite(&ln, 4, 1, fo); fwrite(buf, 1, ln, fo); free(buf);
+                    }
+                    VLOG("rt log draw %u: dumped to %s (%s)", g_rtl_d - 1, path, hd);
+                }
+                free(ix); if (fo) fclose(fo);
+              } }
             // PEANUTS: every attribute's format/offset/stream, and for a small direct draw the raw words of each vertex's stride (a quad a line): the line above reads only
             // float attributes, so an 8-bit colour as attribute 0 shows zeros whatever the buffer holds
             for (uint32_t ai = 0; ai < d->nattr && ai < 16 && rtl_room(); ai++)
