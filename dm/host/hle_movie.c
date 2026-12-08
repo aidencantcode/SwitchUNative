@@ -91,6 +91,7 @@ typedef struct {
                                                  // end-of-stream flag and the packet's time (drain_pts)
     vpx_codec_ctx_t vpx; int vpx_on, red_dec, red_img;
     int cs709, csfull, cs_known, cs_said;        // PEANUTS: the colour space (0 BT.601, 1 BT.709, 2 BT.2020) and range the stream declares (md_colorspace); cs_known 0: none read yet; cs_said: the key last logged
+    uint8_t *lent[MD_NOUT_VIDEO]; size_t lent_cap[MD_NOUT_VIDEO];   // SWITCHU: CPU-mode video frames the host lends a client buffer too small for one (h_movie_GetOut)
     uint8_t *bgra; size_t bgra_cap;              // native-texture mode: the picture with red and blue swapped, for a BGRA8 / BGRX8 client texture (md_out_tex)
     // Vorbis: the identification and setup headers from Configure's MediaData ("csd-0", "csd-1", as with Android's MediaCodec), the decoder (opened at the first packet), channels / rate, Ogg page sequence
     uint8_t *vhdr[2]; int vhdr_n[2]; stb_vorbis *vb; int ch, rate; uint32_t ogg_seq; int64_t ogg_gran; int red_vb;
@@ -723,6 +724,7 @@ static void md_free(void **self) {
     pthread_join(d->wk, NULL);
     for (int i = 0; i < MD_NIN; i++) free(d->in[i]);
     for (int k = 0; k < MD_NOUT; k++) free(d->out[k].frm);
+    for (int k = 0; k < MD_NOUT_VIDEO; k++) free(d->lent[k]);   // SWITCHU
     free(d->bgra); free(d->vhdr[0]); free(d->vhdr[1]); free(d->hold);
     /*PEANUTS*/ pthread_mutex_destroy(&d->pkm); pthread_cond_destroy(&d->pkc);
     pthread_mutex_destroy(&d->mu); pthread_mutex_destroy(&d->dmu); pthread_mutex_destroy(&d->wmu); pthread_cond_destroy(&d->wcv); free(d);
@@ -1028,6 +1030,22 @@ HLE_FORCE("_ZN5movie7Decoder15GetOutputBufferEiPNS_6BufferE", "movie decoder: ge
     int w, h, stride, slice; md_dims(d, &w, &h, &stride, &slice);
     size_t need = (size_t)stride * slice * 3 / 2, cap = G.cap(buf);
     uint8_t *p = G.data(buf);
+    // SWITCHU(upstream-candidate): the SDK's CPU mode does not check the capacity: DecoderImpl::GetOutputBuffer (SDK 12.3, Dying Light's subsdk0+0x11c320) converts the
+    // frame into Buffer::Base() + the codec buffer's offset whenever its secure-output flag (DecoderImpl+0x44) is clear, and fails with 0x3f1 only when that flag is set.
+    // Chrome Engine relies on it: its video thread (main+0x91188) points the Buffer at its own frame memory with a capacity of 8 and copies the planes from that memory
+    // afterwards, never reading the Buffer back. Refusing the frame left its movie textures as a flat colour; lending a host frame (SetDataAndCapacity) did too, since
+    // the engine kept copying from its own memory. So a buffer with memory takes the frame whatever its capacity; one with none borrows a frame of the decoder's
+    if (p && cap < need) {
+        static int once; if (!once++) LOG("[movie] the client's output buffer says %zu bytes, a frame is %zu: written whole, as the SDK's CPU mode does (it does not check the capacity)", cap, need);
+        cap = need;
+    }
+    if (!p && i < MD_NOUT_VIDEO) {
+        if (d->lent_cap[i] < need) { free(d->lent[i]); d->lent[i] = malloc(need); d->lent_cap[i] = d->lent[i] ? need : 0; }
+        if (d->lent[i]) {
+            static int once; if (!once++) LOG("[movie] the client's output buffer has no memory, a frame needs %zu: the decoder lends its own frames", need);
+            G.set_data(buf, d->lent[i], need); p = d->lent[i]; cap = need;
+        }
+    }
     if (!p || cap < need) { LOG("[RED] movie: client output buffer is %zu bytes, a frame needs %zu", cap, need); G.set_range(buf, 0, 0); return 0x100b; }
     if (d->out[i].pic && d->out[i].frm) memcpy(p, d->out[i].frm, need);
     else { memset(p, 16, (size_t)stride * slice); memset(p + (size_t)stride * slice, 128, need - (size_t)stride * slice); }

@@ -5,6 +5,14 @@ Since v0.1.0, SwitchUNative has its own version numbers, and each release names 
 with SwitchUNative's own changes, below. Earlier releases were named after the Peanuts Native version alone (0.1.10, builds 1 to 13).
 Everything Peanuts Native changed is in its own release notes.
 
+## Unreleased
+
+### New games
+- **Dying Light Platinum Edition** (update 1.0.5): a new profile. Plays on an AYN Odin 3 at **60 fps** by default (the game's own rate is 30; caps up to 120,
+  64 to 88 fps there). Its movies drew one flat colour: the engine hands the decoder its own frame memory with a capacity of 8 and copies from it afterwards,
+  which works on the Switch because the SDK's decoder never checks the capacity. The host now writes the frame there too. 83 shaders get dual-source
+  blending (without it the 3D scenes lost their lighting), a friends-list call no longer aborts the boot, and the engine gets its 12 GB address region.
+
 ## v0.1.0 (Upstream Peanuts 0.1.10)
 
 SwitchUNative's first release under its own name. The focus is unchanged: performance, and the newest games running natively.

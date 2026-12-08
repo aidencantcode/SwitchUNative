@@ -170,7 +170,8 @@
     "0100650018FE0000",
     "010080B00AD66000",
     "0100A0D022A68000",
-    "010007B010FCC000"
+    "010007B010FCC000",
+    "01008C8012920000"
   ],
   "games": [
     {
@@ -793,7 +794,7 @@
       "since": "0.1.10",
       "contributors": [],
       "profile": "dm/games/0100A0D022A68000/game.tsv",
-      "note": null
+      "note": "dm/games/0100A0D022A68000/README.md"
     },
     {
       "title_id": "0100AD80208A8000",
@@ -1113,6 +1114,25 @@
       "contributors": [],
       "profile": "dm/games/01008CD0172D6000/game.tsv",
       "note": "dm/games/01008CD0172D6000/README.md"
+    },
+    {
+      "title_id": "01008C8012920000",
+      "name": "Dying Light Platinum Edition",
+      "profile_name": "Dying Light Platinum Edition",
+      "builds": [
+        {
+          "version": "v327680",
+          "number": 327680,
+          "display": null
+        }
+      ],
+      "readme_update": "v327680",
+      "package": "v327680",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/01008C8012920000/game.tsv",
+      "note": "dm/games/01008C8012920000/README.md"
     },
     {
       "title_id": "0100C49025D3E000",
@@ -2802,7 +2822,7 @@
       "since": "0.1.10",
       "contributors": [],
       "profile": "dm/games/010007B010FCC000/game.tsv",
-      "note": null
+      "note": "dm/games/010007B010FCC000/README.md"
     },
     {
       "title_id": "010089B01AB44000",
