@@ -56,6 +56,9 @@ final class Home extends FrameLayout {
     final Activity a;
     private List<Library.SuGame> games = new ArrayList<>();
     private final Map<String, String> states = new HashMap<>();
+    private static final String KNOWN = "known_games";   // the title IDs the library has ever listed (refresh): "Added to your library" is for the others only
+    private final java.util.Set<String> known;
+    private final boolean seeded;   // false on the first start with the list: every game then is put in it without a notification
     private boolean loadedOnce, isPaused = true, isCovered;
     private int zone;   // 0 the shelf, 1 the dock
     private String selId;
@@ -74,6 +77,8 @@ final class Home extends FrameLayout {
     Home(Activity a) {
         super(a);
         this.a = a;
+        known = new java.util.HashSet<>(Su.prefs(a).getStringSet(KNOWN, java.util.Collections.emptySet()));
+        seeded = Su.prefs(a).contains(KNOWN);
         setClipChildren(false);
         setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);   // Home moves its own selection (key): no view of it takes the focus frame
         build();
@@ -317,9 +322,14 @@ final class Home extends FrameLayout {
                 Notify.celebrate(a, g.name + " is installed", "Ready to play. Press A to start.", iconSrc(g));
                 shelf.finished(g.titleId);
             }
-            else if (loadedOnce && was == null && !states.isEmpty()) Notify.show(a, "Added to your library", g.name, iconSrc(g));
+            else if (loadedOnce && was == null && !states.isEmpty() && seeded && !known.contains(g.titleId)) Notify.show(a, "Added to your library", g.name, iconSrc(g));
             states.put(g.titleId, g.state);
         }
+        // the games the library has ever listed, kept across starts: a game the scan lists late (a slow folder, an unbuilt game on the SD card) is not new each time
+        // the app opens. The first start with this list fills it without a word
+        boolean grew = false;
+        for (Library.SuGame g : now) grew |= known.add(g.titleId);
+        if (grew) Su.prefs(a).edit().putStringSet(KNOWN, new java.util.HashSet<>(known)).apply();
         loadedOnce = true;
         games = now;
         count.setText(now.isEmpty() ? "No games yet" : now.size() == 1 ? "1 game" : now.size() + " games");   // beside the mark, top left
