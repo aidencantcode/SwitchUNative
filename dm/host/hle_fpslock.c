@@ -772,11 +772,41 @@ static void steps_tick(const lock_t *L, int r, int target, const char *src) {
     }
 }
 
+// SWITCHU: DM_UE_UNCAP=1 (a profile option: Sifu) lifts an Unreal game's own frame limit so the host's frame limit (DM_FPS_LIMIT, the player's cap up to 120) sets the pace:
+// t.MaxFPS (the profile's ue_fps_cvar) takes the display's rate (DM_PRESENT_HZ, at least 120) and rhi.SyncInterval 0, both copies, rewritten whenever the game sets them again.
+// fps_target holds 60 at most (target_ok), so it cannot do this. Only while there is no fps_target cap (dm_fps_target() == 0), which writes the same variables.
+// Sifu 0.1 on an AYN Odin 3 (Turnip), the same gameplay view: 45 fps with the game's own limit, 67-73 with these two values, 119 in a close view (2026-12-08)
+static void ue_uncap_tick(void) {
+    static int on = -1, nlog; static float want_fps;
+    if (on < 0) {
+        const char *e = getenv("DM_UE_UNCAP"), *hz = getenv("DM_PRESENT_HZ"); on = e && atoi(e) > 0;
+        int h = hz ? atoi(hz) : 0; want_fps = (float)(h > 120 ? h : 120);
+        if (on) LOG("main: DM_UE_UNCAP: Unreal %s → %g and rhi.SyncInterval → 0 while there is no fps_target cap; the host's frame limit paces", DM_GAME_UE_FPS_CVAR, want_fps);
+    }
+    if (!on || dm_fps_target() != 0) return;
+    pthread_once(&g_found, lock_find);
+    for (int k = 0; k < 3; k++) {
+        const lock_t *L = &ue[k]; if (!L->ptr_off || (L->kind != FPS_F32 && L->kind != VSYNCS_I32)) continue;
+        uint64_t obj = row_obj(L); if (!obj) continue;   // the variable has no value yet
+        for (int c = 0; c < L->copies && c < 2; c++) {
+            uint64_t a = obj + 4 * (uint64_t)c; uint32_t cur, want;
+            if (!rd(a, &cur, sizeof cur)) break;
+            if (L->kind == FPS_F32) memcpy(&want, &want_fps, sizeof want); else want = 0;
+            if (cur == want) continue;
+            uint32_t *p = (uint32_t *)(uintptr_t)a; dm_guest_write_prepare(p, sizeof *p); __atomic_store_n(p, want, __ATOMIC_RELAXED);
+            if (nlog < 12) { nlog++; float f; memcpy(&f, &cur, sizeof f);
+                if (L->kind == FPS_F32) LOG("main: %s%s %g → %g (DM_UE_UNCAP)", L->what, c ? " (render thread)" : " (game thread)", f, want_fps);
+                else LOG("main: %s%s %u → 0 (DM_UE_UNCAP)", L->what, c ? " (render thread)" : " (game thread)", cur); }
+        }
+    }
+}
+
 void dm_fps_lock_tick(void) {
     fps_limit_wait();
     atomic_fetch_add_explicit(&g_presents, 1, memory_order_relaxed);   // sead_rate's frame count
     if (fpslocker_tick()) return;   // PEANUTS: one engine-FPS method at a time
     dynamic_resolution_tick();   // separate from the FPS cap
+    ue_uncap_tick();   // SWITCHU
     static int state = -2, nlog[NROWS], target, gen = -1, start_cap; static const char *src; static uint8_t over[NROWS];
     static uint32_t orig[NROWS][2]; static uint8_t have_orig[NROWS][2];   // what a row held before the host first wrote it: put back when the cap goes to 0 while the game runs
     if (state == -1) return;
