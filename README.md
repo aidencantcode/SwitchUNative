@@ -3,7 +3,7 @@
 
 # SwitchUNative
 
-**Your Switch games on Android, natively, in a home that feels like a console.**
+**Your Switch games on Android, natively: as fast as your device can run them, and the newest games first.**
 
 **[Website](https://aidencantcode.github.io/SwitchUNative/)** · **[Download](https://github.com/aidencantcode/SwitchUNative/releases/latest)** · **[Compatibility](https://aidencantcode.github.io/SwitchUNative/compat/)**
 
@@ -17,9 +17,23 @@ home of its own: a carousel of your games under their hero art, a store page for
 
 You bring the games, the keys and the firmware, from your own console. SwitchUNative ships none of them.
 
-**Download:** the APK is on the [Releases](https://github.com/aidencantcode/SwitchUNative/releases) page, named after the Peanuts Native version it is
-built on (SwitchUNative 0.1.10 is Peanuts Native 0.1.10 and SwitchUNative's own changes). What changed in each: [CHANGELOG.md](CHANGELOG.md).
-It installs beside Peanuts Native (`dev.nxnative.android.switchu`), with its own games folder and saves.
+## Performance and bleeding-edge compatibility
+
+These are SwitchUNative's two priorities, and every release is measured against them.
+
+- **Performance first.** Games run above the Switch's own limits wherever the game allows it: display pacing with every frame-rate cap from 20 to
+  **120 fps**, game-side frame limiters lifted where they hold a game back (Sniper Elite 4 at 90-110 fps, Kingdom Come: Deliverance at 66-67 instead of
+  its 45, Sifu at 67-73 instead of 45), and fixes measured on real hardware (an AYN Odin 3, Adreno 830) with frame times, GPU time and 1% lows, never
+  by feel. Where a game's speed is tied to its frame rate, it stays capped so it plays as designed.
+- **Bleeding-edge compatibility.** SwitchUNative takes on the games nobody has brought up yet: big 3D titles on engines with no prior native port
+  (Asura, CryEngine, id Tech 7, AnvilNext, Creation Engine, Retro's engine, Unreal, Unity, GameMaker). When a game needs something the host does not do
+  yet (offline loopback sockets, a program restarting itself, command memory a game sizes for the Switch's own encoding), the fix goes into the host,
+  gated so other games are untouched, and written so it can go back upstream.
+- **Upstream, always.** It follows [Peanuts Native](https://github.com/igawa6/peanuts-native) closely, so every game and fix there arrives here too.
+
+**Download:** the APK is on the [Releases](https://github.com/aidencantcode/SwitchUNative/releases) page. Since v0.1.0, SwitchUNative has its own
+version numbers, and each release names the Peanuts Native version it is built on: **SwitchUNative v0.1.0 (Upstream Peanuts 0.1.10)**.
+What changed in each: [CHANGELOG.md](CHANGELOG.md). It installs beside Peanuts Native (`dev.nxnative.android.switchu`), with its own games folder and saves.
 
 ## Home and themes
 
@@ -69,8 +83,16 @@ Everything Peanuts Native plays, SwitchUNative plays. On top of that:
 | **80's OVERDRIVE** (`01006B1011B9E000`) | Its profile, and the pause and results screens at full speed (a fix in the audio renderer) |
 | **Disco Elysium - The Final Cut** (`01006C5015E84000`) | A new profile (Unity 2020.3); boots to its menu; **up to 120 fps** with display pacing |
 | **Little Nightmares III** (`010066101A55A000`) | A new profile (Unreal Engine 4): its encrypted pak opened and its LZ4 shader archives decoded on the PC; boots to its title screen; **up to 120 fps** |
-| **Assassin's Creed The Rebel Collection** (`010044700DEB0000`) | A new profile: a reader for AnvilNext's `.forge` archives (LZO1X blocks, both versions), so Black Flag's and Rogue's 147,601 shaders split; up to 120 fps. *Not run on a device yet* |
+| **Sniper Elite 4** (`010007B010FCC000`) | A new profile (Asura, update 1.3 and its 13 add-ons). **Plays at 90-110 fps on an Odin 3** (cap 120). Its G-buffer setup is recorded once into a slot sized for the Switch's own command encoding; the host's larger commands overflowed it and the lighting lost its scene data after a few frames. Now the overflow stays in host memory. Unaligned vertex streams are repacked for Adreno |
+| **Kingdom Come: Deliverance Royal Edition** (`0100650018FE0000`) | A reader for CryEngine's shader caches (CPCK, LZSS). **Plays at 66-67 fps on an Odin 3** (cap 90): loopback sockets inside the app so it boots offline, and its 45 fps present delay lifted with [FPSLocker-Warehouse](https://github.com/masagrator/FPSLocker-Warehouse)'s rows (thanks, masagrator) |
+| **Sifu** (`01007B5017A12000`) | From Peanuts PR #1203 (NagaseKouichi). Plays; the game's own 45 fps limit lifted: **67-73 fps in play, up to 119** on an Odin 3 |
+| **DELTARUNE** (`0100A0D022A68000`) and **Undertale** (`010080B00AD66000`) | GameMaker on the OpenGL front (Peanuts PRs #1202, #995, #1204). Both play at their own 30 fps; DELTARUNE's chapter select restarts the game, which the host now does |
+| **DREDGE** (`01008CD0172D6000`) | A new profile (Unity 2021.3, update 1.5.3, four add-ons). Plays at caps of 60 and 120; an IL2CPP thunk the rewriter refused is now taken (a rule from Banana Native) |
+| **The Elder Scrolls V: Skyrim** (`01000A10041EA000`) | A new profile and a reader for Bethesda's `.bsa` archives and `.fxp` shaders. Plays at a steady 60 fps on an Odin 3; up to 120, experimental |
+| **Borderlands 3** (`01009970122E4000`) | A new profile (Unreal Engine 4, update 1.0.3 and six add-ons): Oodle shader archives decoded with ooz. Plays at 60 fps on an Odin 3 |
 | **Metroid Prime 4: Beyond** (`010019A01E2F2000`) | A new profile (Retro's engine, as Metroid Prime Remastered): 248,405 shaders; **plays at 60 fps on an Odin 3**, every effect drawn; a 5-instruction patch fixes a crash during loads; capped at 60 (it steps once a frame: 120 ran it at double speed) |
+| **Assassin's Creed The Rebel Collection** (`010044700DEB0000`) | A new profile: a reader for AnvilNext's `.forge` archives, so Black Flag's and Rogue's 147,601 shaders split. Black Flag plays at 60 fps; Rogue draws nothing yet. *On hold* |
+| **DOOM Eternal** (`0100B1A00D8CE000`) | A new profile (id Tech 7, update 1.15, the campaign add-on). Plays at a steady 30 fps on an Odin 2; squares of wrong lighting remain. *On hold* |
 
 <img src="switchu/media/wolf-120fps.jpg" alt="The Wolf Among Us Remastered's title screen at 121 fps on an AYN Odin 3" width="880">
 

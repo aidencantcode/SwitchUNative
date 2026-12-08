@@ -42,6 +42,7 @@ present_interval	game
 # read 0 on Turnip): with every report written 1 the GPU frame went from 33 to 25 ms on the Horde Progress screen (1% low 17 to 30 fps) and the replay from 33 to 24 ms of
 # recording a frame; Horde gameplay 19 ms GPU at a steady 30 (AYN Odin 2, Turnip, 2026-12-04)
 option	DM_VK_NO_OCCLUSION	Count every object as visible	Skips the game's occlusion queries: faster on Turnip, and nothing is hidden by a query that reads 0. Restart the game to apply.	restart
+# measured on Turnip (README.md)
 recommend	driver.id=18	option.DM_VK_NO_OCCLUSION=on
 render_cond	on
 # SWITCHU: id Tech 7 streams its images (and Bink 2 its Y/Cb/Cr planes, decoded on the CPU) straight into CPU-visible pools, with no WriteTexels or copies: without

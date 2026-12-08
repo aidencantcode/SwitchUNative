@@ -1,8 +1,37 @@
 # SwitchUNative changelog
 
-Each release is named after the Peanuts Native version it is built on: SwitchUNative 0.1.10 is
-[Peanuts Native 0.1.10](https://github.com/igawa6/peanuts-native/releases/tag/v0.1.10-1) with SwitchUNative's own changes, below.
+Since v0.1.0, SwitchUNative has its own version numbers, and each release names the Peanuts Native version it is built on:
+**SwitchUNative v0.1.0 (Upstream Peanuts 0.1.10)** is [Peanuts Native 0.1.10](https://github.com/igawa6/peanuts-native/releases/tag/v0.1.10-1)
+with SwitchUNative's own changes, below. Earlier releases were named after the Peanuts Native version alone (0.1.10, builds 1 to 13).
 Everything Peanuts Native changed is in its own release notes.
+
+## v0.1.0 (Upstream Peanuts 0.1.10)
+
+SwitchUNative's first release under its own name. The focus is unchanged: performance, and the newest games running natively.
+
+### New games
+- **Sniper Elite 4** (update 1.3 and its 13 add-ons): a new profile. Plays on an AYN Odin 3 at **90 to 110 fps** with a 120 cap, rendered as on the Switch.
+  The game records its G-buffer pass setup once into a 1 KB slot sized for the Switch's own command encoding. The host's larger commands overflowed
+  that slot into memory the game reuses every frame, so after a few frames the scene was drawn without its G-buffer and the lighting smeared everything.
+  The overflow now stays in host memory (`DM_NVN_CMD_OVERFLOW_HOST`, on for this game). Vertex streams with an unaligned stride (its terrain and
+  foliage) are repacked for Adreno, which stops the foliage flickering.
+- **Kingdom Come: Deliverance Royal Edition**: plays at **66 to 67 fps** on an Odin 3 (cap 90). It needed local sockets to boot offline
+  (`DM_SOCK_LOOPBACK`: datagram sockets on 127.0.0.1 inside the app, nothing reaches the network), a reader for CryEngine's shader caches, and its
+  45 fps present delay lifted with rows from masagrator's [FPSLocker-Warehouse](https://github.com/masagrator/FPSLocker-Warehouse).
+- **Sifu** (from Peanuts PR #1203 by NagaseKouichi): plays; the game's own 45 fps limit is lifted (`DM_UE_UNCAP`): 67 to 73 fps in play, up to 119.
+- **DELTARUNE** 1.10 and **Undertale** 1.11 (the OpenGL front from Peanuts PRs #1202, #995 and #1204): both play at their own 30 fps.
+  DELTARUNE's chapter select restarts the game with the chapter to load (`nn::oe::RestartProgram`), which the launcher now does.
+- **DREDGE** (update 1.5.3 and four add-ons): a new profile. Plays at caps of 60 and 120. Kept at 1x resolution (its dark geometry turns red when scaled).
+- **DOOM Eternal** (update 1.15): a profile; a steady 30 fps on an Odin 2, with squares of wrong lighting left. On hold.
+
+### Fixes
+- **Disco Elysium**: entering the game after character creation no longer crashes (a 64 GB alias region).
+- **Mods**: a code mod turned off in the Mods tab no longer keeps playing from its old build after Restart, and one turned on is used.
+- **Home**: "Added to your library" only shows for games that are really new, not for games the scan lists late.
+
+### Under the hood
+- The rewriter takes unframed IL2CPP pointer thunks padded with traps (`tail_call_padded`, from Banana Native v0.3.43).
+- Removed: the Mods & Cheats › Patches section.
 
 ## 0.1.10, build 3
 

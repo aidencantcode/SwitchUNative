@@ -159,9 +159,18 @@
     "0100E000276F6000",
     "01006C5015E84000",
     "010066101A55A000",
+    "0100B1A00D8CE000",
+    "01009970122E4000",
     "010019A01E2F2000",
     "010044700DEB0000",
-    "01000A10041EA000"
+    "010044700DEB0001",
+    "01000A10041EA000",
+    "01008CD0172D6000",
+    "01007B5017A12000",
+    "0100650018FE0000",
+    "010080B00AD66000",
+    "0100A0D022A68000",
+    "010007B010FCC000"
   ],
   "games": [
     {
@@ -281,6 +290,25 @@
       "contributors": [],
       "profile": "dm/games/010044700DEB0000/game.tsv",
       "note": "dm/games/010044700DEB0000/README.md"
+    },
+    {
+      "title_id": "010044700DEB0001",
+      "name": "Assassin's Creed The Rebel Collection (game)",
+      "profile_name": "Assassin's Creed The Rebel Collection (game)",
+      "builds": [
+        {
+          "version": "v0",
+          "number": 0,
+          "display": "1.0.0"
+        }
+      ],
+      "readme_update": "1.0.0",
+      "package": "v0",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/010044700DEB0001/game.tsv",
+      "note": null
     },
     {
       "title_id": "0100F8D01A06E000",
@@ -467,6 +495,25 @@
       ],
       "profile": "dm/games/01008C2019598000/game.tsv",
       "note": "dm/games/01008C2019598000/README.md"
+    },
+    {
+      "title_id": "01009970122E4000",
+      "name": "Borderlands 3",
+      "profile_name": "Borderlands 3",
+      "builds": [
+        {
+          "version": "v196608",
+          "number": 196608,
+          "display": null
+        }
+      ],
+      "readme_update": "v196608",
+      "package": "v196608",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/01009970122E4000/game.tsv",
+      "note": "dm/games/01009970122E4000/README.md"
     },
     {
       "title_id": "010060A00B53C000",
@@ -730,6 +777,25 @@
       "note": "dm/games/01009CC00C97C000/README.md"
     },
     {
+      "title_id": "0100A0D022A68000",
+      "name": "DELTARUNE",
+      "profile_name": "DELTARUNE",
+      "builds": [
+        {
+          "version": "v655360",
+          "number": 655360,
+          "display": "1.10"
+        }
+      ],
+      "readme_update": "1.10",
+      "package": "v655360",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/0100A0D022A68000/game.tsv",
+      "note": null
+    },
+    {
       "title_id": "0100AD80208A8000",
       "name": "Demon Slayer -Kimetsu no Yaiba- The Hinokami Chronicles 2",
       "profile_name": "Demon Slayer -Kimetsu no Yaiba- The Hinokami Chronicles 2",
@@ -848,6 +914,25 @@
       ],
       "profile": "dm/games/01009D901BC56000/game.tsv",
       "note": "dm/games/01009D901BC56000/README.md"
+    },
+    {
+      "title_id": "0100B1A00D8CE000",
+      "name": "DOOM Eternal",
+      "profile_name": "DOOM Eternal",
+      "builds": [
+        {
+          "version": "v983040",
+          "number": 983040,
+          "display": null
+        }
+      ],
+      "readme_update": "v983040",
+      "package": "v983040",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/0100B1A00D8CE000/game.tsv",
+      "note": "dm/games/0100B1A00D8CE000/README.md"
     },
     {
       "title_id": "01006AE02236C000",
@@ -1009,6 +1094,25 @@
       "contributors": [],
       "profile": "dm/games/01006C300E9F0000/game.tsv",
       "note": "dm/games/01006C300E9F0000/README.md"
+    },
+    {
+      "title_id": "01008CD0172D6000",
+      "name": "DREDGE",
+      "profile_name": "DREDGE",
+      "builds": [
+        {
+          "version": "v786432",
+          "number": 786432,
+          "display": "1.5.3"
+        }
+      ],
+      "readme_update": "1.5.3",
+      "package": "v786432",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/01008CD0172D6000/game.tsv",
+      "note": "dm/games/01008CD0172D6000/README.md"
     },
     {
       "title_id": "0100C49025D3E000",
@@ -1393,6 +1497,25 @@
       ],
       "profile": "dm/games/0100C9302832C000/game.tsv",
       "note": "dm/games/0100C9302832C000/README.md"
+    },
+    {
+      "title_id": "0100650018FE0000",
+      "name": "Kingdom Come: Deliverance Royal Edition",
+      "profile_name": "Kingdom Come: Deliverance Royal Edition",
+      "builds": [
+        {
+          "version": "v131072",
+          "number": 131072,
+          "display": "1.9.6H"
+        }
+      ],
+      "readme_update": "1.9.6H",
+      "package": "v131072",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/0100650018FE0000/game.tsv",
+      "note": "dm/games/0100650018FE0000/README.md"
     },
     {
       "title_id": "01004D300C5AE000",
@@ -2644,6 +2767,44 @@
       "note": "dm/games/010069C01AB82000/README.md"
     },
     {
+      "title_id": "01007B5017A12000",
+      "name": "Sifu",
+      "profile_name": "Sifu",
+      "builds": [
+        {
+          "version": "v393216",
+          "number": 393216,
+          "display": "0.1"
+        }
+      ],
+      "readme_update": "0.1",
+      "package": "v393216",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/01007B5017A12000/game.tsv",
+      "note": "dm/games/01007B5017A12000/README.md"
+    },
+    {
+      "title_id": "010007B010FCC000",
+      "name": "Sniper Elite 4",
+      "profile_name": "Sniper Elite 4",
+      "builds": [
+        {
+          "version": "v196608",
+          "number": 196608,
+          "display": null
+        }
+      ],
+      "readme_update": "v196608",
+      "package": "v196608",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/010007B010FCC000/game.tsv",
+      "note": null
+    },
+    {
       "title_id": "010089B01AB44000",
       "name": "SPY×ANYA: Operation Memories",
       "profile_name": "SPY×ANYA Operation Memories",
@@ -3251,6 +3412,25 @@
       ],
       "profile": "dm/games/0100CC80140F8000/game.tsv",
       "note": "dm/games/0100CC80140F8000/README.md"
+    },
+    {
+      "title_id": "010080B00AD66000",
+      "name": "Undertale",
+      "profile_name": "Undertale",
+      "builds": [
+        {
+          "version": "v131072",
+          "number": 131072,
+          "display": "1.11"
+        }
+      ],
+      "readme_update": "1.11",
+      "package": "v131072",
+      "companion": false,
+      "since": "0.1.10",
+      "contributors": [],
+      "profile": "dm/games/010080B00AD66000/game.tsv",
+      "note": "dm/games/010080B00AD66000/README.md"
     },
     {
       "title_id": "010069401ADB8000",
