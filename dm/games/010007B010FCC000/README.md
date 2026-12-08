@@ -4,7 +4,7 @@ Rebellion's Asura engine, NintendoSDK 10, NVN. The update v196608 (1.3) holds th
 
 ## Status
 
-**Plays.** On an AYN Odin 3 (Adreno 830, Turnip Gen8) the main menu, the shooting ranges and the campaign render as on the Switch, at 90 to 110 fps with a 120 cap (display pacing, every cap from 20 to 120; 60 by default).
+**Plays, with broken textures in the campaign.** On an AYN Odin 3 (Adreno 830, Turnip Gen8) the main menu and the shooting ranges render as on the Switch, at 90 to 110 fps with a 120 cap (display pacing, every cap from 20 to 120; 60 by default). In the first mission many textures draw pink or striped (see Open).
 
 ## Builds
 
@@ -32,4 +32,10 @@ Rebellion's Asura engine, NintendoSDK 10, NVN. The update v196608 (1.3) holds th
 
 ## Open
 
+- **Pink and striped textures in the first mission** (the rocket, aircraft, crates, soldiers, rocks; green water reflections), in every build so far. Checked and right:
+  the .nup on the device (same md5 as the PC's), the game's reads of `envs/blobs/install_blob.pc_textures` (byte for byte, `DM_FSLOG_HASH`), the staging data of
+  about 4,000 buffer → texture copies (whole levels, tight rows, no zero blocks at record time) and dumped BC1 images (`DM_VK_IMG_DUMP`, clean normal maps).
+  No effect: snapshotting the copy sources, the replay worker off, a 30 fps cap, `DM_CORE_LOCK`, mirroring copies into CPU_NO_ACCESS pools, `tex_flush_upload` /
+  `tex_dirty_upload`, `DM_VK_TEX_TRACK=0`. Next: the ASTC 6x6 colour textures (NVN 0x8b, 0x7d) and which image a broken draw samples.
+- No bloom or lens flare around the sun (a flat disc; darker blotches where the flare's ghosts would be), and one flicker on very fast camera turns.
 - A full campaign mission and the co-op/multiplayer menus (offline) are not checked yet.

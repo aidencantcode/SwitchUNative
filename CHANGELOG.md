@@ -1,11 +1,13 @@
 # SwitchUNative changelog
 
 Since v0.1.0, SwitchUNative has its own version numbers, and each release names the Peanuts Native version it is built on:
-**SwitchUNative v0.1.0 (Upstream Peanuts 0.1.10)** is [Peanuts Native 0.1.10](https://github.com/igawa6/peanuts-native/releases/tag/v0.1.10-1)
+**SwitchUNative v0.1.1 (Upstream Peanuts 0.1.10)** is [Peanuts Native 0.1.10](https://github.com/igawa6/peanuts-native/releases/tag/v0.1.10-1)
 with SwitchUNative's own changes, below. Earlier releases were named after the Peanuts Native version alone (0.1.10, builds 1 to 13).
 Everything Peanuts Native changed is in its own release notes.
 
-## Unreleased
+## v0.1.1 (Upstream Peanuts 0.1.10)
+
+Built-in cheats for the supported games, and Dying Light at 60 fps. Still on Peanuts Native 0.1.10; the merge of Peanuts 0.1.11 comes in a later release.
 
 ### Built-in cheats
 - **Cheats come with the app** for 102 of the 170 supported games (39 of them for the exact version their profile runs): the gameplay codes of
@@ -20,6 +22,11 @@ Everything Peanuts Native changed is in its own release notes.
   64 to 88 fps there). Its movies drew one flat colour: the engine hands the decoder its own frame memory with a capacity of 8 and copies from it afterwards,
   which works on the Switch because the SDK's decoder never checks the capacity. The host now writes the frame there too. 83 shaders get dual-source
   blending (without it the 3D scenes lost their lighting), a friends-list call no longer aborts the boot, and the engine gets its 12 GB address region.
+
+### Known issues
+- **Sniper Elite 4**: in the campaign's first mission many textures draw pink or striped (the shooting ranges are right). The game's files, its reads and
+  the texture data it uploads are all correct; the fault is in how those textures are drawn, and is being worked on. Also open: no bloom or lens flare
+  around the sun, and a single flicker on very fast camera turns.
 
 ## v0.1.0 (Upstream Peanuts 0.1.10)
 

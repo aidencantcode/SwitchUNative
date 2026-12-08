@@ -32,7 +32,7 @@ These are SwitchUNative's two priorities, and every release is measured against 
 - **Upstream, always.** It follows [Peanuts Native](https://github.com/igawa6/peanuts-native) closely, so every game and fix there arrives here too.
 
 **Download:** the APK is on the [Releases](https://github.com/aidencantcode/SwitchUNative/releases) page. Since v0.1.0, SwitchUNative has its own
-version numbers, and each release names the Peanuts Native version it is built on: **SwitchUNative v0.1.0 (Upstream Peanuts 0.1.10)**.
+version numbers, and each release names the Peanuts Native version it is built on: **SwitchUNative v0.1.1 (Upstream Peanuts 0.1.10)**.
 What changed in each: [CHANGELOG.md](CHANGELOG.md). It installs beside Peanuts Native (`dev.nxnative.android.switchu`), with its own games folder and saves.
 
 ## Home and themes
