@@ -56,6 +56,22 @@ typedef struct { int32_t fd; int16_t events, revents; } coop_pollfd;
 void dm_sk_seterr(int e);                     // hle_net.c: the calling thread's socket error code and the game's C errno (Linux numbers, as Horizon's)   PEANUTS(upstream-candidate)
 int dm_sk_geterr(void);
 void dm_nifm_local_mode(int on);              // hle_net.c: nn::nifm::SetLocalNetworkMode, for IsNetworkAvailable with a co-op node   PEANUTS
+// SWITCHU(upstream-candidate) begin: hle_net.c's loopback datagram sockets (DM_SOCK_LOOPBACK, without a co-op node): the same calls as coop_vnet_*'s, without the node
+#define LO_FIRST_FD 576
+int dm_lo_fd(int fd);                         // whether fd is one of them (descriptors 576..607) and they are on
+int dm_lo_socket(int family, int type, int proto);   // -2: not a socket served there (a stream, another family, or off)
+int dm_lo_bind(int s, const void *a, unsigned n);
+int dm_lo_connect(int s, const void *a, unsigned n);
+int dm_lo_close(int s);
+long dm_lo_sendto(int s, const void *b, unsigned long n, int f, const void *a, unsigned al);
+long dm_lo_recvfrom(int s, void *b, unsigned long n, int f, void *a, unsigned *al);
+int dm_lo_getsockname(int s, void *a, unsigned *n);
+int dm_lo_getpeername(int s, void *a, unsigned *n);
+int dm_lo_setsockopt(int s, int l, int o, const void *v, unsigned n);
+int dm_lo_getsockopt(int s, int l, int o, void *v, unsigned *n);
+int dm_lo_fcntl(int s, int c, int a);
+int dm_lo_ioctl(int s, uint32_t req, void *d);
+// SWITCHU end
 #if NX_COOP_VENDOR
 coop_node *dm_coop_node(void);                 // NULL when DM_COOP is unset, empty, "off" or "0"
 coop_node *dm_coop_node_made(void);            // the node if it was made already, else NULL; never makes it (readers from the app's side)   PEANUTS

@@ -55,6 +55,7 @@
 #   · Unreal Engine 3 (Batman: Arkham Knight): shader records in its global shader cache (BMSG) and in the packages (the combined shader cache), whose compressed chunks are Oodle blocks decoded by the game's own decoder in the Mac host, see ue3_body and ue3_shaders
 #   - HVP (Blobfish's Godot 3.6 builds, Brotato): {code length, control length, code area, control section} records in the SERZ shader packages (.zfx) of boot.hvp (LZO1X entries),
 #       vertex i paired with pixel i, see hvp.py and hvp_shaders   PEANUTS
+#   - CPCK (CryEngine, Kingdom Come: Deliverance): the .fxcb shader caches in stored zip .paks, LZSS entries each holding a code area then its control section, single-stage, see cpck_shaders   SWITCHU
 #   - YCD (Yacht Club Games, Mina the Hollower): {control length, code length, control section, code area} members of the .pak.yc member tables, paired by the shader.db member, see ycd.py and ycd_shaders   PEANUTS
 # Code area: 0x30 header + (graphics) 0x50 SPH + instructions; header magic 0x12345678 for graphics, 0x12345679 for compute. The control section starts with 0x98761234, +0x704 = code area length,
 #   +0x700 = start of the c1 constant segment within the code area; for compute +0x748 thread group xyz (u32 ×3), +0x754 shared memory bytes (checked one by one against PC reflection on D2R's 22 compute shaders).
@@ -1608,7 +1609,9 @@ def zip_jobs(files, parts=64):
         if h not in (ZIP, VZIP): continue   # VZIP: Star Fox's data.zip
         try:
             with open(p, 'rb') as source, zipfile.ZipFile(source) as z: zs.append((p, r, [(i.filename, i.file_size) for i in z.infolist() if not i.is_dir()]))
-        except (zipfile.BadZipFile, OSError, ValueError) as e: print(f'[RED] /{r}: the zip cannot be read ({e}); scanned as one file', flush=True)
+        # NotImplementedError: a version or compression zipfile does not take (SWITCHU: Kingdom Come: Deliverance's engine/shaders.pak, CryEngine's method 15 with
+        # version 6.4, shader source text only; its binary caches are in other paks, stored)
+        except (zipfile.BadZipFile, OSError, ValueError, NotImplementedError) as e: print(f'[RED] /{r}: the zip cannot be read ({e}); scanned as one file', flush=True)
     jobs, step = [], sum(n for _, _, es in zs for _, n in es) / parts
     for p, r, es in zs:
         cur, size = [], 0
@@ -1671,6 +1674,52 @@ def pg_sized_shader(d, label):
     why = check(label, st, ctl, code)
     if why: red(f'{label} ({st}): {why}')
     return [(f'{label}#PGSO', st, ctl, code)]
+
+CPCK = b'CPCK'   # SWITCHU(upstream-candidate): CryEngine's resource file (CResFile), the shader caches' .fxcb files
+def cry_lzss(src, n):
+    """SWITCHU(upstream-candidate): CryEngine's LZSS (CResFile version 10): Okumura's, a 4096-byte ring filled with spaces and started at 4078, a flag byte read from its low bit, a set
+    bit a literal, a clear one a match of 2 bytes: position b0 | (b1 & 0xf0) << 4, length (b1 & 0xf) + 3. → the first n bytes. The spaces are read: Kingdom Come: Deliverance's control
+    sections hold 0x120 at +0xc (all 2,113 whose decoding the fill does not change), and 1,545 others get that byte from the ring's fill (0x100 with a ring of zeros)"""
+    ring, r, out, s, end = bytearray(b' ' * 4096), 4078, bytearray(), 0, len(src)
+    while s < end and len(out) < n:
+        fl = src[s]; s += 1
+        for b in range(8):
+            if s >= end or len(out) >= n: break
+            if fl >> b & 1: c = src[s]; s += 1; out.append(c); ring[r] = c; r = (r + 1) & 0xfff
+            else:
+                if s + 1 >= end: break
+                i, j = src[s] | (src[s + 1] & 0xf0) << 4, (src[s + 1] & 0xf) + 3; s += 2
+                for k in range(j): c = ring[(i + k) & 0xfff]; out.append(c); ring[r] = c; r = (r + 1) & 0xfff
+    return bytes(out)
+
+def cpck_shaders(d, label):
+    """SWITCHU(upstream-candidate): a CryEngine shader cache (Kingdom Come: Deliverance, engine/shadercache.pak and shadercachestartup.pak: shaders/cache/nx/cg[vpc]shaders/*.fxcb, 3,684
+    shaders, 2,991 keys). 'CPCK', u32 version (10: LZSS), u32 entry count, u32 directory offset; the directory's 12-byte entries {u32 name CRC, u24 length + u8 flags, u32 offset}.
+    Flag 0x20 is the cache's token table (no shader); 0x80 a compressed entry: u32 decoded length, then cry_lzss. A shader entry is a header (its length varies), the code area, then the control
+    section (and the engine's binding data after it): the one control magic in the entry, its code area the +0x704 bytes right before it. One stage each: the engine binds vertex and pixel
+    shaders from separate caches per draw, so they pair as single-stage programs (separable_pairs)"""
+    if len(d) < 16: return []
+    ver, n, od = struct.unpack_from('<3I', d, 4)
+    # the caches' lookupdata.bin starts with the same magic and version but is the engine's lookup table ("Ver: 9.0" where the entry count would be), no directory: no shaders
+    if od + 12 * n > len(d): return []
+    out = []
+    for i in range(n):
+        crc, sf, off = struct.unpack_from('<3I', d, od + 12 * i); size, fl = sf & 0xffffff, sf >> 24
+        if fl & 0x20: continue
+        if off + size > len(d): red(f'{label} entry {crc:08x}: out of bounds')
+        e = d[off:off + size]
+        if fl & 0x80:
+            if ver != 10: red(f'{label}: CPCK version {ver}: only 10 (LZSS) is read')
+            e = cry_lzss(e[4:], struct.unpack_from('<I', e)[0])
+        where = f'{label}#CRY@{crc:08x}'
+        if e.count(CTL_MAGIC) != 1: print(f'[RED] {where}: {e.count(CTL_MAGIC)} control sections, not one: left out', flush=True); continue
+        c = e.find(CTL_MAGIC); ncode = struct.unpack_from('<I', e, c + 0x704)[0] if c + 0x708 <= len(e) else 0
+        code, ctl = e[c - ncode:c], e[c:c + ctl_len(e[c:c + 0x880])]
+        st = glslc_stage(ctl, code) if ncode <= c and code[:4] in (GFX_MAGIC, CS_MAGIC) else None
+        why = check(where, st, ctl, code) if st else 'no code area right before the control section'
+        if why: print(f'[RED] {where}: {why}: left out', flush=True)
+        else: out.append((where, st, ctl, code))
+    return out
 
 MTARC, MTSPK = b'ARC\0', b'SPK\0'
 # PEANUTS(upstream-candidate) begin: detect both ARC v7 entry widths and stream SPK records.
@@ -2650,6 +2699,10 @@ def raw_shaders(d, label, known=()):
             if st and not check(label, st, ctl, code):
                 found.append((st, code, k))
                 if chosen: break
+        # SWITCHU(upstream-candidate): a neighbour with a compute code header beats the ones that pass only as headerless compute (by their length): Kingdom Come: Deliverance's
+        # 5 compute shaders in main (main+0x4360070 .. +0x438a380, thread groups 32x1x1 and 16x1x1) each have their code area, header 0x12345679, right before the control section,
+        # and the bytes after it (the next program's control section and data) passed as a headerless one, so all 5 were left out and its lighting passes drew nothing
+        if not chosen and len(found) > 1 and any(code[:4] == CS_MAGIC for _, code, _ in found): found = [f for f in found if f[1][:4] == CS_MAGIC]
         if not chosen and len(found) > 1 and any(k == c + nctl for _, _, k in found): torn.append((c, nctl, n, ctl, found, why)); continue   # SWITCHU: settled by the layout below
         if not chosen and len(found) != 1: found = []   # both neighbours pass the checks, so which one the control section owns stays unknown
         for st, code, k in found: out.append((f'{label}#RAW@{c:#x}', st, ctl, code)); taken += [(c, c + nctl), (k, k + n)]; at_end[k == c + nctl] += 1; why = None
@@ -3726,6 +3779,7 @@ def scan_blob(d, label, out, depth=0, left=None):
     if depth > NEST: red(f'{label}: archives nested more than {NEST} deep')
     if d[:8] == b'NNDXDHSC': out.append(nndx_shader(d, label)); return   # PEANUTS(upstream-candidate): a Level-5 single-stage object
     if d[:4] == b'SHN!': out.extend(shn_shaders(d, label)); return
+    if d[:4] == CPCK: out.extend(cpck_shaders(d, label)); return   # SWITCHU(upstream-candidate): CryEngine shader caches
     if d[:8] == SUMO_MUX:
         members = list(sumo_members(d, label))
         if left is None: left = [NEST * sum(len(member) for _, member in members)] * 2   # as with Yaz0, count decoded bytes, not compressed bytes
@@ -3808,7 +3862,7 @@ def pixel_input_cover(shaders):
     return cover
 
 # PEANUTS: Diablo III records contain one stage each.
-SINGLE_STAGE = ('#GLSLC@', '#VIPER', '#UE', '#MTSPK@', '#MGFX@', '#NLG', '#PGSO', '#NNDX', '#RAW@', '#TFXO@', '#NEEDLE@', '#SNOWDROP@', '#PHYRE@', '#SUMO@', '#NVNSH@', '#D3@', '#TTFX@')   # SWITCHU: '#TTFX@' (Telltale's effect packs, telltale_shaders); sources whose every shader is a program of one stage: GLSLC outputs, Unreal's shader records, MT Framework's shader package (BNSH variations, Unity programs, MSHD and SDF pair theirs);
+SINGLE_STAGE = ('#GLSLC@', '#VIPER', '#UE', '#MTSPK@', '#MGFX@', '#NLG', '#PGSO', '#NNDX', '#RAW@', '#TFXO@', '#NEEDLE@', '#SNOWDROP@', '#PHYRE@', '#SUMO@', '#NVNSH@', '#D3@', '#TTFX@', '#CRY@')   # SWITCHU: '#TTFX@' (Telltale's effect packs, telltale_shaders), '#CRY@' (CryEngine's shader caches, cpck_shaders); sources whose every shader is a program of one stage: GLSLC outputs, Unreal's shader records, MT Framework's shader package (BNSH variations, Unity programs, MSHD and SDF pair theirs);
 # Unreal Engine 3's shader caches (ue3_shaders, '#UE3@'); MonoGame's effects, whose passes may name no vertex shader and keep the one bound (Celeste: 10 of its 13 effects draw through SpriteBatch's vertex shader, which is in main); Next Level Games'
 # archives (Luigi's Mansion 3 makes 5,317 programs of one stage each at boot); PlatinumGames' shader objects (Bayonetta 3: one stage each, pg_shader); control sections loose in main
 # (Advance Wars 1+2: Re-Boot Camp's Bink shaders, raw_shaders), which no file pairs; YEBIS's effect file (tfxo_shaders); and Sumo's Ninty_NX descriptors and NVNsh records, one stage
@@ -5432,6 +5486,7 @@ def split_tables(results, big, files, dumps, J, common, zdicts, cache, targeted=
                                         ('phx PMAP', any('#PMAP@' in r[4] for r in rows)), ('MSHD', any('#MSHD#' in r[4] for r in rows)), ('GLSLC', any('#GLSLC@' in r[4] for r in rows)), ('RE Engine SDF', any('#SDF#' in r[4] for r in rows)),
                                         ('MT Framework SPK', any('#MTSPK@' in r[4] for r in rows)), ('MonoGame MGFX', any('#MGFX@' in r[4] for r in rows)),
                                         ('PlatinumGames shader objects', any('#PGSO' in r[4] for r in rows)),
+                                        ('CryEngine shader caches', any('#CRY@' in r[4] for r in rows)),   # SWITCHU (cpck_shaders)
                                         ('Snowdrop shader objects', any('#SNOWDROP@' in r[4] for r in rows)),
                                         ('Needle', any('#NEEDLE@' in r[4] for r in rows)),
                                         ('Unreal Engine shader code archives', any('#UE' in r[4] for r in rows))) if hit)
