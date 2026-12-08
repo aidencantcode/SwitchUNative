@@ -160,6 +160,28 @@ final class ModsPanel {
      */
     static void restart(Activity a) {
         Intent again = new Intent(a.getIntent()).setClass(a, a.getClass()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        // SWITCHU begin: the pack picked again for the mods as they are now, as Play and a frontend pick it (ModsSection.packToPlay): the intent named the pack of the
+        // start before. A code mod turned off in the Mods tab (an exefs patch: The Legend of Zelda: Tears of the Kingdom's unbreakable Master Sword) still played from
+        // its build with mods after Restart, and only deleting the mod ended it; one turned on still played the game's own pack. When the build for the code mods now
+        // on is not ready, Home takes over (its question says when it is, issue #514), never a start of a pack that does not match the mods
+        String id = again.getStringExtra("title_id"), game = again.getStringExtra("game"), pack = again.getStringExtra("pack");
+        if (id != null && game != null && pack != null) {
+            boolean[] notBuilt = {false};
+            String modPack = dev.peanuts.settings.ModsSection.packToPlay(a, id, game, pack, () -> notBuilt[0] = true);
+            if (!notBuilt[0] && modPack != null && !modPack.equals(pack)) {
+                java.io.File mp = new java.io.File(modPack);
+                boolean refuse;
+                try { refuse = PackCheck.blocking(a, Pack.read(mp), new java.io.File(game)) != null || (dev.peanuts.build.ModdedBuild.isVariantPack(mp) && Pack.libraryProblem(mp, id) != null); }
+                catch (java.io.IOException e) { refuse = true; }
+                if (refuse) notBuilt[0] = true;
+                else { again.putExtra("pack", modPack); Native.note("restart: the pack for the mods now on: " + modPack + " (was " + pack + ")"); dev.peanuts.GameReturn.remember(a, id, again.getStringExtra("name"), game, modPack); }
+            }
+            if (notBuilt[0]) {
+                again = new Intent(a, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("frontend_game", game);
+                Native.note("restart: the build for the code mods now on is not ready; Home asks");
+            }
+        }
+        // SWITCHU end
         PendingIntent pi = PendingIntent.getActivity(a, 4711, again, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_CANCEL_CURRENT);
         AlarmManager am = (AlarmManager) a.getSystemService(Context.ALARM_SERVICE);
         if (am != null) am.set(AlarmManager.ELAPSED_REALTIME, android.os.SystemClock.elapsedRealtime() + 800, pi);
