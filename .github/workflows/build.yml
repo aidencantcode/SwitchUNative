@@ -1,0 +1,59 @@
+name: SwitchUNative Android 12 Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK and install pinned packages
+        run: |
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zsh ninja-build cmake clang lld llvm pkg-config zip unzip curl git python3 python3-pip
+
+      - name: Build the Android on-device packer stage
+        run: |
+          zsh peanuts/scripts/ondevice-stage.sh "$RUNNER_TEMP/peanuts-ondevice" all
+
+      - name: Build Android 12-minimum ARM64 APK
+        working-directory: android/app
+        env:
+          NX_PACK_STAGE: ${{ runner.temp }}/peanuts-ondevice/stage
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace \
+            -PnxApp=peanuts \
+            -PnxGenericHost=true \
+            -PnxMinSdk=31 \
+            -PnxPackStage="$NX_PACK_STAGE" \
+            apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: switchunative-android12-arm64
+          path: android/app/out/*.apk
+          if-no-files-found: error
+          retention-days: 14
+          
