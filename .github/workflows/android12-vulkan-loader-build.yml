@@ -3,7 +3,7 @@ name: Android 12 Vulkan loader build
 on:
   workflow_dispatch:
   push:
-    branches: [android12-vulkan-loader-fix-synced]
+    branches: [radityavarandhika37-spec-vulkan_loader]
 
 permissions:
   contents: read
