@@ -108,6 +108,7 @@ public final class GameCarousel extends View {
     private void draw(Canvas c, Item it, float x, float y, float tile) {
         float rad = tile * 0.24f;
         r.set(x, y, x + tile, y + tile);
+        p.setColor(0xFFFFFFFF);   // opaque: the last tile's rim left its 35 % white in the paint, and the shader is drawn at the paint's alpha
         if (it.icon != null) {
             if (it.shader == null) { it.shader = new BitmapShader(it.icon, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); it.bw = Math.max(1, Math.min(it.icon.getWidth(), it.icon.getHeight())); }
             float s = tile / it.bw;

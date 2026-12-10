@@ -213,6 +213,11 @@ final class Skin {
     private static void text(TextView t, boolean onAccent) {
         Role r = INK.get(t.getCurrentTextColor());
         if (r != null) t.setTextColor(onAccent && (r == Role.TEXT || r == Role.ACCENT || r == Role.ON_ACCENT) ? Su.Pal.onAccent() : ink(r));
+        if (r == Role.SUB && !onAccent && t.isAllCaps() && t.getLetterSpacing() >= 0.07f) {   // a section's heading (PUi.section): small, so a little brighter,
+            int c = Su.mix(ink(Role.SUB), ink(Role.TEXT), 0.45f);                                // with a soft shadow, to read where a bright wave passes behind it
+            t.setTextColor(c);
+            t.setShadowLayer(Su.dp(t.getContext(), 5), 0, 0, Su.luma(c) > 0.5f ? 0x8C000000 : 0x8CFFFFFF);
+        }
         ColorStateList h = t.getHintTextColors();
         Role hr = h == null ? null : INK.get(h.getDefaultColor());
         if (hr != null) t.setHintTextColor(ink(Role.SUB));
