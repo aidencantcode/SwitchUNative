@@ -89,9 +89,9 @@ public final class PanelPolish {
             b.setMinHeight(Math.round(38 * dp));
             b.setPadding(Math.round(8 * dp), 0, Math.round(8 * dp), 0);
             b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            b.setTextColor(new ColorStateList(new int[][] {{android.R.attr.state_checked}, {-android.R.attr.state_enabled}, {}}, new int[] {CREAM, 0x66B0B3B8, QUIET}));
+            b.setTextColor(new ColorStateList(new int[][] {{android.R.attr.state_checked}, {-android.R.attr.state_enabled}, {}}, new int[] {dev.peanuts.ingame.Look.ON_YELLOW, 0x66B0B3B8, QUIET}));
             StateListDrawable bg = new StateListDrawable();
-            bg.addState(new int[] {android.R.attr.state_checked}, pill(PEANUT, 0, dp, 9));
+            bg.addState(new int[] {android.R.attr.state_checked}, dev.peanuts.ingame.Look.gradient(9 * dp));   // SWITCHU: the accent gradient, was a peanut-brown pill
             bg.addState(new int[] {}, pill(Color.TRANSPARENT, 0, dp, 9));
             b.setBackground(bg);
             RadioGroup.LayoutParams lp = new RadioGroup.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
