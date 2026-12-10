@@ -244,11 +244,7 @@ final class SidePanel extends FrameLayout {
         if (lit != null) { lit.setForeground(null); lit = null; }
         if (now == null || !inside(now) || isInTouchMode()) return;
         float dp = getResources().getDisplayMetrics().density;
-        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-        d.setColor(0x26FFD54F);
-        d.setStroke(Math.round(2.5f * dp), FOCUS);
-        d.setCornerRadius(6 * dp);
-        now.setForeground(d);
+        now.setForeground(dev.peanuts.ingame.Look.ring(getContext(), 6, 2.5f, 0x2E));   // SWITCHU: the accent's gradient ring
         lit = now;
     }
 
@@ -287,8 +283,8 @@ final class SidePanel extends FrameLayout {
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);   // one size for every tab, set once the bar is laid out (tabTextSize)
             t.setPadding(pad, 0, pad, 0);
             t.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            t.setTextColor(on ? 0xFF000000 : 0xFFE8EAED);
-            t.setBackgroundColor(on ? FOCUS : 0);
+            t.setTextColor(on ? dev.peanuts.ingame.Look.ON_YELLOW : 0xFFE8EAED);
+            t.setBackground(on ? dev.peanuts.ingame.Look.gradient(0) : null);
             t.setSelected(on);
             t.setFocusable(true);
             t.setOnClickListener(v -> showTab(k));

@@ -230,6 +230,9 @@ final class Studio extends Kit.Page implements Shell.Restylable {
             k.addView(Kit.toggleLine(a, R.drawable.pi_motion, "Moving", "Off: a still picture of it (saves a little battery)", sp().getBoolean("bg_anim", true), v -> set("bg_anim", v)));
             k.addView(Kit.toggleLine(a, R.drawable.pi_prism, "Colours from the accent", "The background's colours follow Colours › Accent", sp().getBoolean("bg_link", false), v -> set("bg_link", v)));
         }
+        k.addView(Kit.toggleLine(a, R.drawable.pi_motion, "Fireflies", "Tiny shiny lights in the accent's colours, drifting over the background", sp().getBoolean("fireflies", true), v -> set("fireflies", v)));
+        k.addView(Kit.toggleLine(a, R.drawable.pi_prism, "Glow", "A soft glow of the accent breathing over the background", sp().getBoolean("bg_glow", true), v -> set("bg_glow", v)));
+        k.addView(Kit.toggleLine(a, R.drawable.pi_motion, "Intro when the app starts", "Glass and colour, then the app; a tap skips it", sp().getBoolean("intro", true), v -> set("intro", v)));
         k.addView(Kit.toggleLine(a, R.drawable.pi_gauge, "Smoother, 60 updates a second", "Off: 30, lighter on the battery", sp().getBoolean("bg_60", false), v -> set("bg_60", v)));
     }
 

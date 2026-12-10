@@ -187,14 +187,19 @@ final class Skin {
         if (d instanceof GradientDrawable) {
             GradientDrawable gd = (GradientDrawable) d;
             Object mark = done.get(gd);
-            if (mark instanceof Boolean) return gd.getColor() != null && gd.getColor().getDefaultColor() == Su.Pal.ACC1 ? Role.ACCENT_FILL : null;
+            if (mark instanceof Boolean) {
+                int[] gc = gd.getColors();
+                if (gc != null && gc.length == 2 && gc[0] == Su.Pal.ACC1 && gc[1] == Su.Pal.ACC2) return Role.ACCENT_FILL;
+                return gd.getColor() != null && gd.getColor().getDefaultColor() == Su.Pal.ACC1 ? Role.ACCENT_FILL : null;
+            }
             ColorStateList cs = gd.getColor();
             if (cs == null) return null;
             Role r = FILL.get(cs.getDefaultColor());
             if (r == null) return null;
             gd.mutate();
             if (r == Role.ACCENT_FILL) {
-                gd.setColor(Su.Pal.ACC1);   // solid: the design has no gradients
+                gd.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);   // the accent's gradient where Peanuts had banana yellow
+                gd.setColors(new int[] { Su.Pal.ACC1, Su.Pal.ACC2 });
             } else {
                 gd.setColor(fill(r));
                 if (r == Role.CARD) gd.setStroke(Su.dp(v.getContext(), 1), fill(Role.RIM));

@@ -44,6 +44,8 @@ public final class Backdrop extends FrameLayout {
     }
 
     public static final Theme[] THEMES = {
+        new Theme("glow", "Glow", "glow", false, 0xFF0A0916L, 0xFF7C7CFFL, 0xFFFF7CC8L, 0xFF5BC8FFL, 0xFF7C7CFFL, 0xFFFF7CC8L),
+        new Theme("dawn", "Dawn", "glow", true, 0xFFF6F3FCL, 0xFF9C8CFFL, 0xFFFF9CD6L, 0xFF8FD8FFL, 0xFF7C7CFFL, 0xFFFF7CC8L),
         new Theme("cloud", "Cloud", "dots", true, 0xFFF1F2F7L, 0xFFA9ADC4L, 0xFFCDBBFFL, 0xFFFFC4DCL, 0xFF8B7CFFL, 0xFFFF7CC8L),
         new Theme("mint", "Mint", "dots", true, 0xFFEAF7F2L, 0xFF8FD3B8L, 0xFFB8F0DCL, 0xFFBFE6FFL, 0xFF2CC79AL, 0xFF35B6FFL),
         new Theme("aurora", "Aurora", "aurora", true, 0xFFEDEEF5L, 0xFF7C7CFFL, 0xFFB57CFFL, 0xFF5BC8FFL, 0xFF7C7CFFL, 0xFFB57CFFL),
@@ -56,8 +58,8 @@ public final class Backdrop extends FrameLayout {
         new Theme("neon", "Neon", "flow", false, 0xFF07070CL, 0xFF00F5D4L, 0xFFF15BB5L, 0xFF9B5DE5L, 0xFF00F5D4L, 0xFFF15BB5L),
     };
 
-    public static final String[] STYLES = { "dots", "aurora", "waves", "ribbons", "bubbles", "vista", "flow", "plain" };
-    public static final String[] STYLE_NAMES = { "Dots", "Aurora", "Waves", "Ribbons", "Bubbles", "Aero", "Flow", "Plain" };
+    public static final String[] STYLES = { "glow", "dots", "aurora", "waves", "ribbons", "bubbles", "vista", "flow", "plain" };
+    public static final String[] STYLE_NAMES = { "Glow", "Dots", "Aurora", "Waves", "Ribbons", "Bubbles", "Aero", "Flow", "Plain" };
 
     public static void apply(Context c, Theme t) {
         Su.prefs(c).edit().putString("theme_key", t.key).putString("bg_type", "anim").putString("bg_style", t.style).putInt("bg_base", t.base)
@@ -69,6 +71,7 @@ public final class Backdrop extends FrameLayout {
     // ---- The host ----
 
     private Anim anim;
+    private Fireflies flies;
     private Video video;
     private boolean gif, running;
     private long delayMs = 33;
@@ -76,6 +79,7 @@ public final class Backdrop extends FrameLayout {
         @Override public void run() {
             if (!running) return;
             if (anim != null) anim.invalidate();
+            if (flies != null) flies.invalidate();
             Glass.Back.tick();
             postDelayed(this, delayMs);
         }
@@ -88,7 +92,7 @@ public final class Backdrop extends FrameLayout {
     public void reload() {
         removeCallbacks(ticker);
         removeAllViews();
-        anim = null; video = null; gif = false;
+        anim = null; video = null; gif = false; flies = null;
         SharedPreferences sp = Su.prefs(getContext());
         String type = sp.getString("bg_type", "anim");
         File f = new File(sp.getString("bg_path", ""));
@@ -101,13 +105,19 @@ public final class Backdrop extends FrameLayout {
             scrim.setBackgroundColor(Su.alpha(Su.Pal.light ? Color.WHITE : Color.BLACK, sp.getInt("bg_dim", 30) * 255 / 100));
             addView(scrim, full());
         }
+        boolean calm = sp.getBoolean("calm", false);
+        Fireflies ff = new Fireflies(getContext());
+        ff.flies = sp.getBoolean("fireflies", true) && !calm;
+        ff.glow = sp.getBoolean("bg_glow", true) && !calm;
+        ff.speed = sp.getInt("bg_speed", 100) / 100f;
+        if (ff.flies || ff.glow) { flies = ff; addView(ff, full()); }
         delayMs = sp.getBoolean("bg_60", false) ? 16 : 33;
         Glass.Back.source = this;
         if (running) startTicker();
         post(Glass.Back::tick);
     }
 
-    private boolean needsTicker() { return anim != null && anim.animate || video != null || gif; }
+    private boolean needsTicker() { return anim != null && anim.animate || video != null || gif || flies != null; }
 
     private void startTicker() { removeCallbacks(ticker); if (needsTicker()) postDelayed(ticker, delayMs); else post(Glass.Back::tick); }
 
@@ -224,6 +234,7 @@ public final class Backdrop extends FrameLayout {
             float w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
             switch (style) {
+                case "glow": glow(c, w, h); break;
                 case "waves": waves(c, w, h); break;
                 case "bubbles": bubbles(c, w, h); break;
                 case "ribbons": ribbons(c, w, h); break;
@@ -237,6 +248,22 @@ public final class Backdrop extends FrameLayout {
 
         private float sin(double x) { return (float) Math.sin(x); }
         private float cos(double x) { return (float) Math.cos(x); }
+
+        /** Glow: glowing waves of colour over a moving mesh of the theme's colours (an AGSL shader, Fireflies.GLOW_AGSL); Aurora before Android 13 */
+        private void glow(Canvas c, float w, float h) {
+            android.graphics.RuntimeShader s = Fireflies.glowShader();
+            if (s == null || !c.isHardwareAccelerated()) { aurora(c, w, h); return; }
+            s.setFloatUniform("res", w, h);
+            s.setFloatUniform("t", time);
+            Fireflies.rgb(s, "base", base);
+            Fireflies.rgb(s, "c1", c1);
+            Fireflies.rgb(s, "c2", c2);
+            Fireflies.rgb(s, "c3", c3);
+            s.setFloatUniform("light", Su.luma(base) > 0.5f ? 1f : 0f);
+            p.setShader(s);
+            c.drawRect(0, 0, w, h, p);
+            p.setShader(null);
+        }
 
         private void aurora(Canvas c, float w, float h) {
             c.drawColor(base);

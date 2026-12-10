@@ -121,16 +121,21 @@ public final class FastForward {
             badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             float d = a.getResources().getDisplayMetrics().density;
             badge.setPadding((int) (14 * d), (int) (5 * d), (int) (14 * d), (int) (5 * d));
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xB0000000); bg.setCornerRadius(16 * d);
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x8C1A1A22, 0xA60E0E12 });
+            bg.setCornerRadius(16 * d); bg.setStroke(Math.max(1, Math.round(1.2f * d)), 0xCCFFFFFF);   // SWITCHU: a white outline round a smoked pill
             badge.setBackground(bg);
-            // top left, under the build tag: the top centre is where many games keep their own HUD (DREDGE's clock)
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
-            lp.topMargin = (int) (34 * d); lp.leftMargin = (int) (6 * d);
+            android.graphics.drawable.Drawable icon = a.getDrawable(R.drawable.su_ff);   // SWITCHU: the outlined arrows, not the emoji
+            if (icon != null) { icon.setBounds(0, 0, Math.round(18 * d), Math.round(18 * d)); badge.setCompoundDrawablesRelative(icon, null, null, null); badge.setCompoundDrawablePadding(Math.round(6 * d)); }
+            badge.setGravity(Gravity.CENTER_VERTICAL);
+            // top left, under the build tag: the top centre is where many games keep their own HUD (DREDGE's clock). SWITCHU: top right when the stats
+            // block is at the top left (MangoHUD's place, the default)
+            boolean right = dev.peanuts.overlay.Hud.topLeft(a);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | (right ? Gravity.END : Gravity.START));
+            lp.topMargin = (int) ((right ? 14 : 34) * d); if (right) lp.rightMargin = (int) (14 * d); else lp.leftMargin = (int) (6 * d);
             a.addContentView(badge, lp);
             badge.setFocusable(false); badge.setClickable(false);
         }
-        badge.setText("⏩ " + label(running));
+        badge.setText(label(running));
         badge.setVisibility(View.VISIBLE);
         badge.bringToFront();
     }
