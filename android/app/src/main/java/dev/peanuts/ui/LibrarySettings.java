@@ -184,6 +184,11 @@ public final class LibrarySettings {
         PUi.Setting quick = new PUi.Setting(a, "", "Quick menu button", null).chevron(a).value(QuickButton.label(a));
         quick.view.setOnClickListener(v -> QuickButton.row(a, () -> quick.value(QuickButton.label(a))));
         card.addView(quick.view);
+        // SWITCHU: smooth frame pacing (dev.nxnative.android.SmoothPacing; SettingsSections puts the row under Graphics › Speed)
+        PUi.Setting smooth = new PUi.Setting(a, "", "Smooth frame pacing", null).value("A steady 120, 60, 40 or 30 fps when a game cannot keep its cap")
+                .toggle(a, dev.nxnative.android.SmoothPacing.on(a), (b, on) -> { Feel.toggled(b, on); dev.nxnative.android.SmoothPacing.on(a, on); });
+        smooth.view.setOnClickListener(v -> smooth.toggle.toggle());
+        card.addView(smooth.view);
         // SWITCHU begin: fast forward (dev.nxnative.android.FastForward; SettingsSections puts the rows under Controls › Fast forward)
         PUi.Setting ffKey = new PUi.Setting(a, "", "Fast forward button", null).chevron(a).value(FastForwardUi.keyLabel(a));
         ffKey.view.setOnClickListener(v -> FastForwardUi.keyRow(a, () -> ffKey.value(FastForwardUi.keyLabel(a))));

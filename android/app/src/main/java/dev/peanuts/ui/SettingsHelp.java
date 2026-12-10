@@ -64,6 +64,7 @@ public final class SettingsHelp {
         put(m, "Controller: in-game panel", "How a controller opens the in-game menus: pressed, the game menu; held, the quick menu. By touch, swipe in from the left edge for the game menu or from the right edge for the quick menu.", "Home, or hold − and +");
         put(m, "Quick menu button", "A button of your own that opens the quick menu in a game at once. Home (on the AYN Thor: Back) still opens the game menu, and held the quick menu.", "Not set");
         put(m, "Rumble", "Lets games rumble the controller, or the phone when no controller is connected.", "On");
+        put(m, "Smooth frame pacing", "When a game cannot keep its frame rate cap, it is held at the highest rate the screen shows evenly (120, 60, 40 or 30 on a 120 Hz screen) instead of an uneven rate in between, which looks like stutter: at 86 fps on a 120 Hz screen frames alternate between one and two refreshes. It tries the higher rate again now and then. Also in the in-game panel's Performance tab.", "On");   // SWITCHU: SmoothPacing
         // SWITCHU: fast forward (FastForward)
         put(m, "Fast forward button", "A button of your own that fast-forwards the game: pressed it turns fast forward on or off, or with Hold to fast forward it lasts while held. The game menu and the quick menu have Fast forward too.", "Not set");
         put(m, "Fast forward speed", "How fast fast forward runs the game: 2x to 8x its normal speed. A game that cannot keep up runs as fast as the device allows.", "3x");

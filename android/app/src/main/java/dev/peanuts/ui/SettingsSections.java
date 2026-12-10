@@ -65,7 +65,7 @@ public final class SettingsSections {
                     new Group("Driver", r("GPU driver", "driver")),
                     new Group("Picture", r("Console mode", "docked"), r("Resolution", "resolution"), r("Resolution scale", "scale"), r("Upscaler", "upscale"),
                             r("FSR sharpness", "contrast"), r("CRT filter", "crt"), r("Dynamic resolution", "dynamic")),
-                    new Group("Speed", r("Frame rate cap", "gauge"), r("Frame generation", "frame-gen"), r("Use fast cores", "cores"), r("Overlay", "list"))),
+                    new Group("Speed", r("Frame rate cap", "gauge"), r("Smooth frame pacing", "gauge"), r("Frame generation", "frame-gen"), r("Use fast cores", "cores"), r("Overlay", "list"))),
             new Section("controls", "Controls", "controller", DEFAULTS,
                     new Group("Buttons", r("Button mapping", "buttons")),
                     new Group("Touch", r("On-screen controls", "touch-controls"), r("Show / hide button", "eye")),

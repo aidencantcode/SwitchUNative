@@ -488,6 +488,14 @@ final class SidePanel extends FrameLayout {
             hold.setOnCheckedChangeListener((b, on) -> { Prefs.hold60(act, game(), on); Native.hold60Set(on); });
             box.addView(hold);
         }
+        if (act instanceof GameActivity) {   // SWITCHU: Smooth frame pacing (SmoothPacing), live in the host
+            android.widget.CheckBox smooth = new android.widget.CheckBox(act);
+            smooth.setText("Smooth frame pacing: a steady rate the screen shows evenly");
+            smooth.setChecked(SmoothPacing.on(act));
+            smooth.setOnCheckedChangeListener((b, on) -> { SmoothPacing.on(act, on); SmoothPacing.live(on); });
+            box.addView(smooth);
+            note("When the game cannot keep the cap, it is held at 60, 40 or 30 fps instead of an uneven rate in between; it tries the higher rate again now and then.");
+        }
         // SWITCHU begin: fast forward (FastForward): on / off, the speed, and the lighter settings while it lasts
         if (act instanceof GameActivity) {
             head("Fast forward");
