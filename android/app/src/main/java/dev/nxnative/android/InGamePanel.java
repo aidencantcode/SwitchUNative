@@ -103,6 +103,16 @@ public final class InGamePanel {
         rows.add(quickRow);
         int qk = dev.peanuts.PeanutsPrefs.quickKey(a);
         if (qk != 0) quickRow.value(dev.peanuts.ui.QuickButton.name(qk), false);   // the player's own button for it
+        // SWITCHU: fast forward (FastForward): on closes the menus so the game shows at once
+        final GameMenu.Item[] ff = new GameMenu.Item[1];
+        ff[0] = new GameMenu.Item("fast-forward", "Fast forward", false, () -> {
+            FastForward.toggle(a);
+            ff[0].value(ffValue(a), false);
+            if (FastForward.on() && anyOpen(a)) toggle(a, false);
+        });
+        ff[0].value(ffValue(a), false);
+        FastForward.onChange(() -> ff[0].value(ffValue(a), false));
+        rows.add(ff[0]);
         backupRow = new GameMenu.Item("save-up", "Back up the save", false, () -> backup(a));
         rows.add(backupRow);
         rows.add(new GameMenu.Item("buttons", "Button mapping", true, () -> PadMapUi.forGame(a, game(a), () -> {})));   // applies at the next start, as its page says
@@ -366,6 +376,9 @@ public final class InGamePanel {
     }
 
     /** Home pressed, − and + held, the controller's Back pressed: the game menu, or either menu closes */
+    /** SWITCHU: whether either menu is open (FastForward.key: a button the menus move with keeps that job in them) */
+    static boolean anyOpen(Activity a) { SidePanel p = panel(a); return one() != null || p != null && p.isOpen() || menu != null && menu.isOpen(); }
+
     static void toggle(Activity a, boolean pad) {
         SidePanel o = one();
         if (o != null) { o.close(); return; }
@@ -759,6 +772,10 @@ public final class InGamePanel {
     private static String version;
 
     /** The one menu that is open (at the right or on the bottom screen), else null */
+    private static String ffValue(Activity a) {   // SWITCHU: the Fast forward row's value
+        int k = FastForward.key(a);
+        return (FastForward.on() ? "On, " : "Off, ") + FastForward.label(FastForward.speed(a)) + (k != 0 ? " (" + dev.peanuts.ui.QuickButton.name(k) + ")" : "");
+    }
     private static SidePanel one() {
         if (bottomPanel != null && bottomPanel.isOpen()) return bottomPanel;
         if (rightPanel != null && rightPanel.isOpen()) return rightPanel;

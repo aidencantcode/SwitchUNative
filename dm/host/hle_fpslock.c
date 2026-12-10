@@ -11,6 +11,9 @@
 #include <time.h>
 #include <sys/mman.h>
 #include <errno.h>
+// SWITCHU: fast forward's speed (hle_os.c); a unit test linked without it runs at normal speed
+__attribute__((weak)) uint64_t dm_speed_host_ns(uint64_t ns) { return ns; }
+__attribute__((weak)) int dm_speed_pct(void) { return 100; }
 
 // What a field holds: the frame rate as a float, double or int32, vsyncs per frame (60 / frame rate) as an int32, or the frame time in milliseconds as a float. Copies: consecutive copies of the
 // value (Unreal keeps one for the game thread, one for the render thread). A row with no pointer (ptr_off 0) has its field at main + field: a constant in main's read-only data, which the loader
@@ -207,7 +210,7 @@ static int fpslocker_tick(void) {
         }
     }
     if (state<0) return dm_fpslocker_plan_active();
-    int fps=limit_raw();uint64_t now=now_ns();double elapsed=g_fpw_last?(double)(now-g_fpw_last)/1e9:0;g_fpw_last=now;
+    int fps=limit_raw();uint64_t now=guest_ns();   /* SWITCHU: guest time (fast forward) */ double elapsed=g_fpw_last?(double)(now-g_fpw_last)/1e9:0;g_fpw_last=now;
     double pair_elapsed=elapsed;
     if (g_fpw_pair && !fpw_step_filter_push(&g_fpw_filter,elapsed,&pair_elapsed)) pair_elapsed=0;
     if (fpw_apply_context_storage(&g_fpw,(uint64_t)(uintptr_t)g_fpw_main,(uint64_t)(uintptr_t)g_fpw_aux,fps,elapsed,pair_elapsed,rd,fpslocker_store,fpslocker_store16,fpslocker_store64) && !logged) {
@@ -560,6 +563,7 @@ static void sead_rate_gate(uint64_t *r, int param, struct timespec now) {   // t
 static void sead_rate(uint64_t *r, int param) {
     if (!PLAT_ANDROID) return;   // Android only: elsewhere the game keeps its own division
     struct timespec now; clock_gettime(CLOCK_MONOTONIC, &now);
+    if (dm_speed_pct() != 100) { uint64_t g = guest_ns(); now.tv_sec = (time_t)(g / 1000000000u); now.tv_nsec = (long)(g % 1000000000u); }   // SWITCHU: fast forward: game time per frame
     sead_rate_gate(r, param, now);
 }
 __attribute__((constructor)) static void sead_rate_attach(void) { gate_obs_set(OBS_SEAD_RATE, sead_rate); }
@@ -725,6 +729,7 @@ static void fps_limit_wait(void) {
     uint64_t now = plat_abs_time(), period = 1000000000ull / (uint64_t)lim;   // the platform's monotonic clock and sleep (plat.h): clock_nanosleep is Linux only
     // PEANUTS: DM_VK_PACE_PANEL: a limit that is the panel's rate or a whole division of it ticks in the panel's measured refreshes (60 on a 59.83 Hz panel: 16.71 ms)
     { uint64_t vka_panel_tick(uint64_t) __attribute__((weak)); if (!fixed && &vka_panel_tick) period = vka_panel_tick(period); }
+    period = dm_speed_host_ns(period);   // SWITCHU: fast forward
     uint64_t wake = fps_pace_next(&next, now, period);   // PEANUTS: fps_pace.h
     if (wake) plat_wait_until(wake);   // PEANUTS: fps_pace.h (#887)
 }
@@ -739,6 +744,15 @@ static void fps_limit_wait(void) {
 // mode is 0 (2 steps on a frame its work overran: a drop to 30 fps at the first long frame, Mario Kart World's free roam), the host writes mode 1, one step every frame. A long
 // frame then plays slower (one 1/60 s step for a longer frame) instead of halving the frame rate. The game's own other modes stay (2: its 30 fps form for three or four players)
 static _Atomic int g_hold60 = -1;
+// SWITCHU: fast forward, live from the launcher (Native.speedSet): the guest's clocks, waits, vsync event, pacing and audio at pct / 100 of real time; 100 back to normal
+void dm_speed_set(int pct);
+__attribute__((visibility("default"))) void nxhost_speed_set(int pct) {
+    if (pct < 100) pct = 100;
+    int was = dm_speed_pct();
+    dm_speed_set(pct);
+    dm_audio_fast(pct > 100);
+    if (was != dm_speed_pct()) LOG("main: fast forward %s (%d%% of real time)", pct > 100 ? "on" : "off", dm_speed_pct());
+}
 __attribute__((visibility("default"))) void nxhost_fps_hold60_set(int on) { atomic_store(&g_hold60, on != 0); LOG("main: hold 60 fps %s (the launcher's in-game panel)", on ? "on" : "off"); }
 static int hold60_on(void) {
     int v = atomic_load(&g_hold60);

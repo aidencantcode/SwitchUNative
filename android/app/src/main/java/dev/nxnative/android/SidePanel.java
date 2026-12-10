@@ -488,6 +488,31 @@ final class SidePanel extends FrameLayout {
             hold.setOnCheckedChangeListener((b, on) -> { Prefs.hold60(act, game(), on); Native.hold60Set(on); });
             box.addView(hold);
         }
+        // SWITCHU begin: fast forward (FastForward): on / off, the speed, and the lighter settings while it lasts
+        if (act instanceof GameActivity) {
+            head("Fast forward");
+            android.widget.CheckBox ffOn = new android.widget.CheckBox(act);
+            ffOn.setText("Fast forward");
+            ffOn.setChecked(FastForward.on());
+            ffOn.setOnCheckedChangeListener((b, on) -> { if (!FastForward.set(act, on)) b.setChecked(FastForward.on()); });
+            box.addView(ffOn);
+            RadioGroup ffSpeed = new RadioGroup(act);
+            ffSpeed.setOrientation(LinearLayout.HORIZONTAL);
+            for (int i = 0; i < FastForward.SPEEDS.length; i++) {
+                RadioButton b = new RadioButton(act); b.setId(4000 + i); b.setText(FastForward.label(FastForward.SPEEDS[i]));
+                if (FastForward.SPEEDS[i] == FastForward.speed(act)) b.setChecked(true);
+                ffSpeed.addView(b);
+            }
+            ffSpeed.setOnCheckedChangeListener((g, id) -> { FastForward.speed(act, FastForward.SPEEDS[id - 4000]); FastForward.speedChanged(act); });
+            box.addView(ffSpeed);
+            android.widget.CheckBox ffLight = new android.widget.CheckBox(act);
+            ffLight.setText("Lighter while fast: Handheld mode and 30 fps");
+            ffLight.setChecked(FastForward.light(act));
+            ffLight.setOnCheckedChangeListener((b, on) -> FastForward.light(act, on));
+            box.addView(ffLight);
+            note("The game runs faster than real time, its sound muted; the screen shows about 30 of its frames a second. Lighter while fast takes effect the next time it turns on.");
+        }
+        // SWITCHU end
         fpsNow = note("");
         boolean simple = Prefs.simpleRes(act, game());   // a game with Resolution presets, tester rows off: no Upscaler or Dynamic resolution here (Settings › Help › Tester settings)
         if (!simple && (Prefs.dlssGame(game()) || GameUpscaler.shown(act, game()))) {   // right under the frame rate cap: the Upscaler (the game's own upscaler and the window's scaling to the screen), for games whose network it replaces; for a game on the DLSS stand-in (no network to replace), the stand-in's modes with Motion clarity / sharpness

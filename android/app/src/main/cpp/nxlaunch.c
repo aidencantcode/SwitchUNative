@@ -661,6 +661,10 @@ JNIEXPORT jint JNICALL Java_dev_nxnative_android_Native_unpinThreads(JNIEnv *env
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_fpsLimitSet(JNIEnv *env, jclass cls, jint fps) { (void)env; (void)cls; if (nxhost_fps_limit_set) nxhost_fps_limit_set(fps); }
 // Full game speed at low frame rates, live from the in-game panel (Native.decoupleSet)
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_decoupleSet(JNIEnv *env, jclass cls, jboolean on) { (void)env; (void)cls; if (nxhost_fps_decouple_set) nxhost_fps_decouple_set(on ? 1 : 0); }
+// SWITCHU: fast forward, live (Native.speedSet; hle_fpslock.c nxhost_speed_set): the guest runs at pct / 100 of real time, 100 normal. False: not in this host
+#pragma weak nxhost_speed_set
+void nxhost_speed_set(int pct);
+JNIEXPORT jboolean JNICALL Java_dev_nxnative_android_Native_speedSet(JNIEnv *env, jclass cls, jint pct) { (void)env; (void)cls; if (!nxhost_speed_set) return JNI_FALSE; nxhost_speed_set(pct); return JNI_TRUE; }
 // Hold 60 fps, live from the in-game panel (Native.hold60Set)
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_hold60Set(JNIEnv *env, jclass cls, jboolean on) { (void)env; (void)cls; if (nxhost_fps_hold60_set) nxhost_fps_hold60_set(on ? 1 : 0); }
 // A cheat on or off by its key, live from the in-game panel's Cheats section (Native.cheatSet): 1 now in that state, 0 no plain cheat, -1 no such key, -2 not in this host
