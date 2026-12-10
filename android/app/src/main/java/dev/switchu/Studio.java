@@ -234,6 +234,28 @@ final class Studio extends Kit.Page implements Shell.Restylable {
         k.addView(Kit.toggleLine(a, R.drawable.pi_prism, "Glow", "A soft glow of the accent breathing over the background", sp().getBoolean("bg_glow", true), v -> set("bg_glow", v)));
         k.addView(Kit.toggleLine(a, R.drawable.pi_motion, "Intro when the app starts", "Glass and colour, then the app; a tap skips it", sp().getBoolean("intro", true), v -> set("intro", v)));
         k.addView(Kit.toggleLine(a, R.drawable.pi_gauge, "Smoother, 60 updates a second", "Off: 30, lighter on the battery", sp().getBoolean("bg_60", false), v -> set("bg_60", v)));
+        k.addView(Kit.line(a, R.drawable.pi_motion, "Preview the shader screen", "The glass cubes a game shows while its shaders are prepared", null, () -> previewPrepare(a)));
+    }
+
+    /** The shader preparation's screen (dev.peanuts.ui.PrepareCover) over the app, its count running up in 12 s; Close or Play anyway ends it */
+    static void previewPrepare(android.app.Activity a) {
+        android.view.ViewGroup root = (android.view.ViewGroup) a.getWindow().getDecorView();
+        final android.view.View[] cover = new android.view.View[1];
+        final boolean[] over = new boolean[1];
+        Runnable end = () -> { if (over[0]) return; over[0] = true; cover[0].animate().alpha(0f).setDuration(300).withEndAction(() -> root.removeView(cover[0])).start(); };
+        dev.peanuts.ui.PrepareCover pc = new dev.peanuts.ui.PrepareCover(a, null, "Preview", null, end, end);
+        cover[0] = pc;
+        root.addView(pc, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        final int total = 2400;
+        final long start = android.os.SystemClock.uptimeMillis();
+        pc.post(new Runnable() {
+            @Override public void run() {
+                if (over[0]) return;
+                long ms = android.os.SystemClock.uptimeMillis() - start;
+                pc.set((int) Math.min(total, total * ms / 12000), total);
+                if (ms < 13500) pc.postDelayed(this, 150); else end.run();
+            }
+        });
     }
 
     private Runnable restyleLater;
