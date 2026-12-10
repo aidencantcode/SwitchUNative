@@ -5,6 +5,42 @@ Since v0.1.0, SwitchUNative has its own version numbers, and each release names 
 with SwitchUNative's own changes, below. Earlier releases were named after the Peanuts Native version alone (0.1.10, builds 1 to 13).
 Everything Peanuts Native changed is in its own release notes.
 
+## v1.0.0 pre-release 1 ("Welcome U to SwitchUNative" preview)
+
+A preview of 1.0.0 to play with while it is finished. Still on Peanuts Native 0.1.10. The full 1.0.0 adds Another Crab's Treasure, the new
+website and performance work.
+
+### New look
+- **Intro**: glass panels over moving accent waves, the SwitchUNative mark turning to glass, then Home (a tap skips it; Studio turns it off).
+- **Glow backdrop** (the new default): moving gradient waves with fireflies. The accent gradient replaces yellow everywhere, the in-game menus included.
+- **New icon**: the accent tile with a white U, a small white piece in its middle. It is also the app icon.
+- **Welcome screen**: "Welcome to SwitchUNative", the version, and a reminder that SwitchUNative is free and only shared on GitHub.
+- **About**: the new mark and a moving carousel of every supported game.
+- **In-game menus**: frosted, smoked glass with the game blurred behind it, accent-gradient focus rings.
+- **Performance overlay**: a MangoHUD-style layout (GPU, CPU, RAM, battery, FPS, frame-time graph) in the Unispace font; the old styles stay in its settings.
+- **Fast forward** badge: an outlined icon with the speed.
+- Glass panels are prepared at start, so moving quickly between pages no longer shows them late.
+
+### On-screen controls
+- **Layout editor** (in-game panel › Controls › Edit the controls layout):
+  - **Groups / Buttons**: move and pinch-resize a whole group, or one control.
+  - **All games / This game**: give a game its own layout. It starts as a copy of the shared one.
+  - **+ Combo**: a button that presses several buttons at once (for example L+R).
+  - **Hide / Show** a control. A combo can be removed.
+  - **Opacity**.
+- The controls take a light touch of the accent gradient: the rims, and the fill while a control is held.
+
+### Portrait
+- Home in portrait has a shorter hero, larger tiles and the button hints above the dock (they used to sit on top of it). Turning the device rebuilds Home for its new shape.
+
+### Games and playback
+- **Smooth frame pacing**: a steady frame rate that the screen shows evenly.
+- **Sifu**: occlusion and texel-buffer fixes.
+
+### Known issues
+- **Sniper Elite 4**: the first mission's textures still draw pink or striped.
+- Not tested on a first start: the welcome and setup screens with the new mark.
+
 ## v0.1.1 (Upstream Peanuts 0.1.10)
 
 Built-in cheats for the supported games, and Dying Light at 60 fps. Still on Peanuts Native 0.1.10; the merge of Peanuts 0.1.11 comes in a later release.
