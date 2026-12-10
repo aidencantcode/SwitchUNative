@@ -980,6 +980,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private void cheatsEnv(String id, Pack pack, File packDir, List<String> env) {
         boolean has = Prefs.cheatsGame(id), on = Prefs.cheats(this, id);
         if (!has || !on) return;
+        if (!dev.peanuts.PeanutsPrefs.modsTab(this, id)) { unknownNotes.add("[nxlaunch] Cheats: off for this game (Mods & Cheats › Enable cheats)"); return; }   // SWITCHU
         java.util.Set<String> builds = Cheats.builds16(String.join(" ", pack.builds));
         String build = builds.isEmpty() ? null : builds.iterator().next();
         if (build == null) { unknownNotes.add("[nxlaunch] Cheats: the pack names no main build; this start runs without cheats"); return; }

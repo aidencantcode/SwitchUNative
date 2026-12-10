@@ -80,6 +80,9 @@ public final class SettingsSections {
                     new Group("Users", r("Users", "user")),
                     new Group("Miis", r("Miis", "mii")),
                     new Group("amiibo", r("amiibo", "amiibo"), r("amiibo pictures", "amiibo"))),
+            new Section("cheats", "Cheats & saves", "mods", "Cheats that come with the app, their updates, your own cheat files, and saves from Peanuts Native.",   // SWITCHU
+                    new Group("Cheats", r("Install preloaded cheats", "pack-in"), r("Update cheats", "update"), r("Import custom cheat", "save-down")),
+                    new Group("Saves", r("Copy saves from Peanuts Native", "users"))),
             new Section("app", "App", "settings", "How the app looks and feels, its pop-ups, its in-game panel, and its updates.",
                     new Group("Look", r("Home view", "library"), r("Theme", "contrast")),
                     new Group("Feel", r("Haptics", "haptics"), r("Motion", "motion"), r("Sounds", "sound")),
@@ -101,6 +104,7 @@ public final class SettingsSections {
             {"library", "Game, update and DLC folders, builds, space and play time"}, {"console", "Keys, firmware and the clock"},
             {"graphics", "GPU driver, picture and speed"}, {"controls", "Buttons, touch controls and the controller"},
             {"screens", "Both screens, the companion, a TV, rotation, keeping the screen on"}, {"users", "Users, Miis and amiibo"},
+            {"cheats", "Preloaded cheats, cheat updates, your own cheat files and Peanuts Native saves"},   // SWITCHU
             {"app", "Home view, theme, haptics, motion, sounds, pop-ups, the in-game panel, updates, Smooth Experience and other apps' sound"},
             {"help", "Readiness check, self-test, log and answers"}, {"developer", "Advanced, tester settings, adb and Developer view"},
             {"about", "The app, its games, credits, licenses and Peanuts cracked"}};
@@ -158,7 +162,8 @@ public final class SettingsSections {
     /** Upstream's headings of the one long page, and the section their rows belong to now (for a row the table does not know, and for Ctl's old names) */
     private static final String[][] HEADINGS = {
             {"Library", "library"}, {"Updates", "app"}, {"Display", "screens"}, {"Controls", "controls"}, {"Performance and picture", "graphics"},
-            {"Game defaults", "graphics"}, {"System", "console"}, {"Help", "help"}, {"About", "about"}};
+            {"Game defaults", "graphics"}, {"System", "console"}, {"Help", "help"}, {"About", "about"},
+            {"Cheats", "cheats"}, {"Saves", "cheats"}};   // SWITCHU
 
     public static Section section(String key) {
         for (Section s : ALL) if (s.key.equals(key)) return s;

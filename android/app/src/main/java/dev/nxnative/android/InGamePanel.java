@@ -370,7 +370,7 @@ public final class InGamePanel {
         SidePanel o = one();
         if (o != null) { o.close(); return; }
         SidePanel p = panel(a);
-        if (p != null && p.isOpen()) { fromGame = false; p.close(); return; }
+        if (p != null && p.isOpen()) { fromGame = false; p.close(); if (menu != null && menu.isOpen()) menu.close(null); return; }   // SWITCHU: both menus close together
         if (menu != null && menu.isOpen()) { menu.close(null); return; }
         if (oneMode(a)) { openOne(a, true, pad); return; }
         openGame(a, pad);
@@ -385,6 +385,7 @@ public final class InGamePanel {
         SidePanel o = one();
         if (o != null) { o.close(); return; }
         SidePanel p = panel(a);
+        if (p != null && p.isOpen() && p.beside && menu != null && menu.isOpen()) { p.close(); menu.close(null); return; }   // SWITCHU: both shown, the game menu has the controller: both close
         if (p != null && p.isOpen()) { panelBack(p); return; }
         if (menu != null && menu.isOpen()) { menu.close(null); return; }
         boolean pad = padAttached();
@@ -408,6 +409,7 @@ public final class InGamePanel {
         if (p != null && p.onOpen != null) p.onOpen.run();   // the game's held buttons released (GameActivity.releaseGameInput)
         padOpened = pad;
         menu.open(pad);
+        if (p != null && !p.isOpen()) p.openBeside();   // SWITCHU: the quick menu beside it, at the right: both menus at once (the two-menu layout's default)
         if (backupRow != null && !backingUp) new Thread(() -> { String v = lastBackup(a); UI.post(() -> backupRow.value(v, false)); }, "peanuts-menu-backups").start();
     }
 
@@ -416,6 +418,11 @@ public final class InGamePanel {
         SidePanel p = panel(a);
         if (p == null) return;
         fromGame = fromGameMenu;
+        if (p.isOpen() && p.beside) {   // SWITCHU: already shown beside the game menu: the game menu goes, the controller comes here
+            if (menu != null && menu.isOpen()) menu.close(null);
+            p.padFocus();
+            return;
+        }
         if (menu != null && menu.isOpen()) menu.close(null);
         if (one() != null) one().close();
         if (pad) p.padToggle(); else p.open();

@@ -104,7 +104,13 @@ final class SidePanel extends FrameLayout {
     Rows rows() { return rows; }   // PEANUTS: the bottom screen's menu builds the same rows (InGamePanel)
     void toggle() { if (open) close(); else open(); }
     /** Opened or closed by a controller (GameActivity: Home, or − and + held): opened, the focus on its first row, out of touch mode */
-    void padToggle() { if (open) close(); else { open(); post(this::ensureFocus); } }
+    void padToggle() { if (open) close(); else { beside = false; open(); post(this::ensureFocus); } }
+
+    /** SWITCHU: open beside the game menu (both menus at once, the default two-menu layout): shown, the controller's focus left where it is */
+    boolean beside;
+    void openBeside() { if (open) return; beside = true; open(); }
+    /** SWITCHU: the controller into this menu (the game menu's Quick menu entry while both are shown) */
+    void padFocus() { beside = false; if (!open) { open(); } post(this::ensureFocus); }
 
     void open() {
         if (open) return;
@@ -117,7 +123,8 @@ final class SidePanel extends FrameLayout {
         look();
         setVisibility(VISIBLE);
         InGamePanel.slideIn(this, sheet);   // PEANUTS: in from the right, decelerating, the scrim fading in (dev.peanuts.ingame.Look's motion)
-        post(() -> { if (open && !isInTouchMode()) focusFirst(); });
+        boolean takeFocus = !beside;   // SWITCHU: opened beside the game menu, the controller stays on the game menu (InGamePanel.openGame)
+        post(() -> { if (open && takeFocus && !isInTouchMode()) focusFirst(); });
         removeCallbacks(tick);
         refresh();
     }
