@@ -5,6 +5,17 @@ Since v0.1.0, SwitchUNative has its own version numbers, and each release names 
 with SwitchUNative's own changes, below. Earlier releases were named after the Peanuts Native version alone (0.1.10, builds 1 to 13).
 Everything Peanuts Native changed is in its own release notes.
 
+## v1.0.0 pre-release 2
+
+### Preparing shaders
+- **A new shader screen**: a cluster of glass cubes in the accent gradient floats and turns in 3D, circled by two tilted rings of lights. The outer ring
+  fills as the shaders are done; while the count is unknown, a light runs around it. The game's cover and name sit small below.
+- Studio › Background › **Preview the shader screen** shows it without starting a game.
+
+### Fixes
+- About: the supported-games carousel was drawn faded after its first tile; it is at full colour again.
+- Section headings (for example ON-SCREEN CONTROLS) were hard to read over bright waves; they are lighter now, with a soft shadow.
+
 ## v1.0.0 pre-release 1 ("Welcome U to SwitchUNative" preview)
 
 A preview of 1.0.0 to play with while it is finished. Still on Peanuts Native 0.1.10. The full 1.0.0 adds Another Crab's Treasure, the new
