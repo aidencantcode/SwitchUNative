@@ -316,7 +316,16 @@ final class Home extends FrameLayout {
         if (builtFor != -1 && nc.orientation != builtFor) post(this::restyle);
     }
 
-    void restyle() { String keep = selId; build(); selId = keep; loadedOnce = false; games = new ArrayList<>(); refresh(); if (!isPaused) status.start(); }
+    void restyle() {
+        String keep = selId;
+        build();   // every view new: the still a page showed over went with them
+        selId = keep; loadedOnce = false; games = new ArrayList<>(); refresh(); if (!isPaused) status.start();
+        if (isCovered) {   // still under a page (Studio): blurred live until it closes, as before the still was taken
+            still = null; hidden.clear(); shooting = false;
+            hero.motion(false);
+            setRenderEffect(RenderEffect.createBlurEffect(Su.dp(a, 18), Su.dp(a, 18), Shader.TileMode.CLAMP));
+        }
+    }
 
     // ---- The games ----
 
@@ -556,7 +565,18 @@ final class Home extends FrameLayout {
 
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
             super.onSizeChanged(w, h, ow, oh);
-            mask.setShader(new LinearGradient(0, 0, 0, h, new int[] { 0xFF000000, 0xFF000000, 0x99000000, 0x00000000 }, new float[] { 0f, 0.42f, 0.72f, 1f }, Shader.TileMode.CLAMP));
+            Shader fade = new LinearGradient(0, 0, 0, h, new int[] { 0xFF000000, 0xFF000000, 0x99000000, 0x00000000 }, new float[] { 0f, 0.42f, 0.72f, 1f }, Shader.TileMode.CLAMP);
+            android.content.SharedPreferences p = Su.prefs(getContext());
+            if ("anim".equals(p.getString("bg_type", "anim")) && "cubes".equals(p.getString("bg_style", ""))) {
+                // the Cubes background: a soft window in the art where the cubes turn (CubeScene's backdrop layout), so they glow through it
+                View home = (View) getParent();
+                int H = home != null && home.getHeight() > 0 ? home.getHeight() : Math.round(h / 0.64f);
+                boolean port = H > w;
+                float cx = w * (port ? 0.5f : 0.62f), cy = H * (port ? 0.75f : 0.46f), r = Math.min(w, H) * 0.16f * 3.4f;
+                Shader hole = new android.graphics.RadialGradient(cx, cy, r, new int[] { 0x30000000, 0x70000000, 0xFF000000 }, new float[] { 0f, 0.55f, 1f }, Shader.TileMode.CLAMP);
+                fade = new android.graphics.ComposeShader(fade, hole, android.graphics.PorterDuff.Mode.DST_IN);
+            }
+            mask.setShader(fade);
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) logo.getLayoutParams();
             int side = (int) (w * 0.27f), vert = (int) (h * 0.2f);
             lp.setMargins(side, vert, side, (int) (h * 0.36f));

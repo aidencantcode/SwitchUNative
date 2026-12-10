@@ -52,11 +52,29 @@ public final class CubeScene extends View {
     private long last;
     private ValueAnimator anim;
 
-    public CubeScene(Context c) {
+    // SWITCHU: the Home background (Backdrop style "cubes"): the same scene, larger and centred, over the theme's own colours, with no count; the backdrop's
+    // ticker draws it (paused with it while a game runs), its speed and the calm setting as the other styles
+    private final boolean backdrop;
+    private int base = 0xFF0D0C16, b1, b2, b3;
+    boolean moving = true;
+    float speed = 1f;
+    private long lastDraw;
+
+    /** The Home background: the scene with the theme's background colours (base and three), driven by Backdrop's ticker */
+    CubeScene(Context c, int base, int c1, int c2, int c3) {
+        this(c, true);
+        this.base = base; b1 = c1; b2 = c2; b3 = c3;
+    }
+
+    public CubeScene(Context c) { this(c, false); }
+
+    private CubeScene(Context c, boolean backdrop) {
         super(c);
         dev.peanuts.ingame.Look.accent(c);   // the "switchu" prefs' accent, in the game's process too
         acc1 = dev.peanuts.ingame.Look.YELLOW;
         acc2 = dev.peanuts.ingame.Look.YELLOW2;
+        this.backdrop = backdrop;
+        b1 = acc1; b2 = acc2; b3 = mix(acc1, 0xFF3A7BFF, 0.5f);
         dp = c.getResources().getDisplayMetrics().density;
         for (int i = 0; i < paths.length; i++) { paths[i] = new Path(); order[i] = i; }
         edge.setStyle(Paint.Style.STROKE);
@@ -78,6 +96,7 @@ public final class CubeScene extends View {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        if (backdrop) return;   // the backdrop's ticker draws it
         if (!ValueAnimator.areAnimatorsEnabled()) return;
         anim = ValueAnimator.ofFloat(0f, 1f);
         anim.setDuration(1000);
@@ -100,7 +119,13 @@ public final class CubeScene extends View {
         if (w == 0 || h == 0) return;
         background(c, w, h);
 
+        if (backdrop) {   // its own clock, from frame to frame, as Backdrop.Anim's
+            long now = android.os.SystemClock.uptimeMillis();
+            if (moving && lastDraw != 0) t += Math.min(100, now - lastDraw) / 1000f * speed;
+            lastDraw = now;
+        }
         float cx = w / 2f, cy = h * (h > w ? 0.34f : 0.33f), unit = Math.min(w, h) * (h > w ? 0.15f : 0.122f);   // above the words under it
+        if (backdrop) { cx = w * (h > w ? 0.5f : 0.62f); cy = h * (h > w ? 0.75f : 0.46f); unit = Math.min(w, h) * (h > w ? 0.16f : 0.16f); }   // Home: larger; landscape right of centre, where the hero's words leave room; portrait in the room under the shelf
         // the soft light the cluster sits in
         bg.setShader(new RadialGradient(cx, cy, unit * 3.2f, new int[] {alpha(mix(acc1, acc2, 0.5f), 120), alpha(acc1, 40), 0}, new float[] {0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
         c.drawCircle(cx, cy, unit * 3.2f, bg);
@@ -217,13 +242,13 @@ public final class CubeScene extends View {
         if (s != null) {
             s.setFloatUniform("res", w, h);
             s.setFloatUniform("t", t);
-            Fireflies.rgb(s, "base", 0xFF0D0C16);
-            Fireflies.rgb(s, "c1", acc1);
-            Fireflies.rgb(s, "c2", acc2);
-            Fireflies.rgb(s, "c3", mix(acc1, 0xFF3A7BFF, 0.5f));
-            s.setFloatUniform("light", 0f);
+            Fireflies.rgb(s, "base", base);
+            Fireflies.rgb(s, "c1", b1);
+            Fireflies.rgb(s, "c2", b2);
+            Fireflies.rgb(s, "c3", b3);
+            s.setFloatUniform("light", dev.switchu.Su.luma(base) > 0.5f ? 1f : 0f);
             bg.setShader(s);
-        } else bg.setShader(new LinearGradient(0, 0, w, h, mix(0xFF0D0C16, acc1, 0.3f), mix(0xFF0D0C16, acc2, 0.25f), Shader.TileMode.CLAMP));
+        } else bg.setShader(new LinearGradient(0, 0, w, h, mix(base, b1, 0.3f), mix(base, b2, 0.25f), Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, bg);
         bg.setShader(null);
     }

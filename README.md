@@ -3,6 +3,11 @@
 
 # SwitchUNative
 
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="switchu/media/banner-light.png">
+  <img src="switchu/media/banner-dark.png" alt="SwitchUNative's mark in the middle of glass cubes and rings of lights, as on its shader screen" width="880">
+</picture>
+
 **Your Switch games on Android, natively: as fast as your device can run them, and the newest games first.**
 
 **[Website](https://aidencantcode.github.io/SwitchUNative/)** · **[Download](https://github.com/aidencantcode/SwitchUNative/releases/latest)** · **[Compatibility](https://aidencantcode.github.io/SwitchUNative/compat/)**
@@ -129,6 +134,7 @@ Everything Peanuts Native plays, SwitchUNative plays. On top of that:
 | **Sifu** (`01007B5017A12000`) | From Peanuts PR #1203 (NagaseKouichi). Plays; the game's own 45 fps limit lifted: **67-73 fps in play, up to 119** on an Odin 3 |
 | **DELTARUNE** (`0100A0D022A68000`) and **Undertale** (`010080B00AD66000`) | GameMaker on the OpenGL front (Peanuts PRs #1202, #995, #1204). Both play at their own 30 fps; DELTARUNE's chapter select restarts the game, which the host now does |
 | **DREDGE** (`01008CD0172D6000`) | A new profile (Unity 2021.3, update 1.5.3, four add-ons). Plays at caps of 60 and 120; an IL2CPP thunk the rewriter refused is now taken (a rule from Banana Native) |
+| **Another Crab's Treasure** (`0100A21017C42000`) | A new profile (Unity 2020.3, update 2.0.001.6): all 62,349 of its shaders read. Boots to its title screen at **121 fps** on an Odin 3 (cap 120); play past the title is still being checked |
 | **The Elder Scrolls V: Skyrim** (`01000A10041EA000`) | A new profile and a reader for Bethesda's `.bsa` archives and `.fxp` shaders. Plays at a steady 60 fps on an Odin 3; up to 120, experimental |
 | **Borderlands 3** (`01009970122E4000`) | A new profile (Unreal Engine 4, update 1.0.3 and six add-ons): Oodle shader archives decoded with ooz. Plays at 60 fps on an Odin 3 |
 | **Metroid Prime 4: Beyond** (`010019A01E2F2000`) | A new profile (Retro's engine, as Metroid Prime Remastered): 248,405 shaders; **plays at 60 fps on an Odin 3**, every effect drawn; a 5-instruction patch fixes a crash during loads; capped at 60 (it steps once a frame: 120 ran it at double speed) |

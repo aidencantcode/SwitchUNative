@@ -44,7 +44,9 @@ public final class Shell {
         Su.loadFonts(a);
         if (!Su.prefs(a).contains("theme_key")) Backdrop.apply(a, Backdrop.THEMES[0]);
         else if (!Su.prefs(a).getBoolean("bg_v2", false) && "cloud".equals(Su.prefs(a).getString("theme_key", ""))) Backdrop.apply(a, Backdrop.THEMES[0]);   // the old default theme: the new one, once
-        Su.prefs(a).edit().putBoolean("bg_v2", true).apply();
+        // SWITCHU: Cubes became the default theme (2026-12-11): a player still on the old default, Glow, gets it once; any other choice stays
+        if (!Su.prefs(a).getBoolean("bg_v3", false) && "glow".equals(Su.prefs(a).getString("theme_key", ""))) Backdrop.apply(a, Backdrop.THEMES[0]);
+        Su.prefs(a).edit().putBoolean("bg_v2", true).putBoolean("bg_v3", true).apply();
         pages.clear();
         home = null;
         homeShown = false;
@@ -137,6 +139,7 @@ public final class Shell {
         settings = openSettings;
         boolean ours = peanutsHome && !dev.peanuts.ui.Library.suSetup(a);
         homeShown = ours;
+        if (back != null) back.soft(!ours);
         if (ours) {
             if (home == null) { home = new Home(a); layer.addView(home, 0, match()); }
             layer.setVisibility(View.VISIBLE);

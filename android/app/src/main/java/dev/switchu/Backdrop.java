@@ -44,6 +44,8 @@ public final class Backdrop extends FrameLayout {
     }
 
     public static final Theme[] THEMES = {
+        // SWITCHU: the default (owner, 2026-12-11): the shader screen's glass cubes and rings of lights over the Glow waves (CubeScene)
+        new Theme("cubes", "Cubes", "cubes", false, 0xFF0A0916L, 0xFF7C7CFFL, 0xFFFF7CC8L, 0xFF5BC8FFL, 0xFF7C7CFFL, 0xFFFF7CC8L),
         new Theme("glow", "Glow", "glow", false, 0xFF0A0916L, 0xFF7C7CFFL, 0xFFFF7CC8L, 0xFF5BC8FFL, 0xFF7C7CFFL, 0xFFFF7CC8L),
         new Theme("dawn", "Dawn", "glow", true, 0xFFF6F3FCL, 0xFF9C8CFFL, 0xFFFF9CD6L, 0xFF8FD8FFL, 0xFF7C7CFFL, 0xFFFF7CC8L),
         new Theme("cloud", "Cloud", "dots", true, 0xFFF1F2F7L, 0xFFA9ADC4L, 0xFFCDBBFFL, 0xFFFFC4DCL, 0xFF8B7CFFL, 0xFFFF7CC8L),
@@ -58,19 +60,30 @@ public final class Backdrop extends FrameLayout {
         new Theme("neon", "Neon", "flow", false, 0xFF07070CL, 0xFF00F5D4L, 0xFFF15BB5L, 0xFF9B5DE5L, 0xFF00F5D4L, 0xFFF15BB5L),
     };
 
-    public static final String[] STYLES = { "glow", "dots", "aurora", "waves", "ribbons", "bubbles", "vista", "flow", "plain" };
-    public static final String[] STYLE_NAMES = { "Glow", "Dots", "Aurora", "Waves", "Ribbons", "Bubbles", "Aero", "Flow", "Plain" };
+    public static final String[] STYLES = { "cubes", "glow", "dots", "aurora", "waves", "ribbons", "bubbles", "vista", "flow", "plain" };
+    public static final String[] STYLE_NAMES = { "Cubes", "Glow", "Dots", "Aurora", "Waves", "Ribbons", "Bubbles", "Aero", "Flow", "Plain" };
 
     public static void apply(Context c, Theme t) {
         Su.prefs(c).edit().putString("theme_key", t.key).putString("bg_type", "anim").putString("bg_style", t.style).putInt("bg_base", t.base)
                 .putInt("bgc1", t.c1).putInt("bgc2", t.c2).putInt("bgc3", t.c3).putString("theme", t.light ? "light" : "dark")
-                .putInt("acc1", t.acc1).putInt("acc2", t.acc2).apply();
+                .putInt("acc1", t.acc1).putInt("acc2", t.acc2).putBoolean(BgAccent.PREF, false).remove("acc_own1").remove("acc_own2").apply();
         Su.Pal.load(c);
     }
 
     // ---- The host ----
 
     private Anim anim;
+    private CubeScene cubes;   // SWITCHU: style "cubes"
+    private View cubeVeil;     // over the cubes while a page is open, so its words read clearly over them
+    private boolean soft;
+
+    /** A page shows over the backdrop (Settings, the Store's pages): the cubes step back under a veil; Home: they shine again */
+    void soft(boolean on) {
+        soft = on;
+        if (cubeVeil == null) return;
+        cubeVeil.animate().cancel();
+        cubeVeil.animate().alpha(on ? 1f : 0f).setDuration(320).setUpdateListener(x -> Glass.Back.tick()).start();
+    }
     private Fireflies flies;
     private Video video;
     private boolean gif, running;
@@ -79,6 +92,7 @@ public final class Backdrop extends FrameLayout {
         @Override public void run() {
             if (!running) return;
             if (anim != null) anim.invalidate();
+            if (cubes != null) cubes.invalidate();
             if (flies != null) flies.invalidate();
             Glass.Back.tick();
             postDelayed(this, delayMs);
@@ -92,14 +106,23 @@ public final class Backdrop extends FrameLayout {
     public void reload() {
         removeCallbacks(ticker);
         removeAllViews();
-        anim = null; video = null; gif = false; flies = null;
+        anim = null; cubes = null; cubeVeil = null; video = null; gif = false; flies = null;
         SharedPreferences sp = Su.prefs(getContext());
         String type = sp.getString("bg_type", "anim");
         File f = new File(sp.getString("bg_path", ""));
         boolean custom = false;
         if (("image".equals(type) || "gif".equals(type)) && f.isFile()) custom = addImage(f);
         else if ("video".equals(type) && f.isFile()) { video = new Video(getContext(), f); addView(video, full()); custom = true; }
-        if (!custom) { anim = new Anim(getContext()); anim.configure(sp); addView(anim, full()); }
+        if (!custom && "cubes".equals(sp.getString("bg_style", "dots"))) {   // SWITCHU: the theme's colours, speed and calm as the other styles take them (Anim.configure)
+            Anim cfg = new Anim(getContext()); cfg.configure(sp);
+            cubes = new CubeScene(getContext(), cfg.base, cfg.c1, cfg.c2, cfg.c3);
+            cubes.moving = cfg.animate; cubes.speed = cfg.speed;
+            addView(cubes, full());
+            cubeVeil = new View(getContext());
+            cubeVeil.setBackgroundColor(Su.alpha(cfg.base, 150));
+            cubeVeil.setAlpha(soft ? 1f : 0f);
+            addView(cubeVeil, full());
+        } else if (!custom) { anim = new Anim(getContext()); anim.configure(sp); addView(anim, full()); }
         else {
             View scrim = new View(getContext());
             scrim.setBackgroundColor(Su.alpha(Su.Pal.light ? Color.WHITE : Color.BLACK, sp.getInt("bg_dim", 30) * 255 / 100));
@@ -117,7 +140,7 @@ public final class Backdrop extends FrameLayout {
         post(Glass.Back::tick);
     }
 
-    private boolean needsTicker() { return anim != null && anim.animate || video != null || gif || flies != null; }
+    private boolean needsTicker() { return anim != null && anim.animate || cubes != null && cubes.moving || video != null || gif || flies != null; }
 
     private void startTicker() { removeCallbacks(ticker); if (needsTicker()) postDelayed(ticker, delayMs); else post(Glass.Back::tick); }
 

@@ -289,12 +289,28 @@ public class Glass extends LinearLayout {
 
     public void refreshColors() { rebuild(); invalidate(); }
 
-    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); if ("full".equals(mode)) { Back.register(this); Back.prime(); } }
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if ("full".equals(mode)) { Back.register(this); Back.prime(); getViewTreeObserver().addOnPreDrawListener(moved); }
+    }
 
     @Override protected void onDetachedFromWindow() {
         Back.unregister(this);
+        getViewTreeObserver().removeOnPreDrawListener(moved);
         super.onDetachedFromWindow();
     }
+
+    // The backdrop under the glass is recorded where the panel is when it draws. A panel that only moves (a sheet that slides in, its translation or a
+    // parent's) keeps that recording, which then sits off by the distance moved: the Home game menu rose 60 dp into place and its lower edge showed the
+    // dark beyond the backdrop until something drew it again. Before each frame, a panel that is not where its backdrop was recorded draws again
+    private final int[] drawnAt = { Integer.MIN_VALUE, Integer.MIN_VALUE }, nowAt = new int[2];
+    private final android.view.ViewTreeObserver.OnPreDrawListener moved = () -> {
+        if (drawnAt[0] != Integer.MIN_VALUE && isShown()) {
+            getLocationInWindow(nowAt);
+            if (nowAt[0] != drawnAt[0] || nowAt[1] != drawnAt[1]) invalidate();
+        }
+        return true;
+    };
 
     @Override protected void dispatchDraw(Canvas c) {
         if (getWidth() > 0 && getHeight() > 0 && !path.isEmpty()) drawGlass(c);
@@ -337,6 +353,7 @@ public class Glass extends LinearLayout {
             node.setPosition(0, 0, pw, ph);
             Canvas rc = node.beginRecording(pw, ph);
             try { Back.draw(rc, this, pad); } finally { node.endRecording(); }
+            getLocationInWindow(drawnAt);   // where this backdrop was recorded (moved)
             if (effGen != Look.gen || effW != w || effH != h || effR != rpx) {
                 RenderEffect effect = null;
                 if (!failed) {

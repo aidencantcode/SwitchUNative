@@ -5,6 +5,40 @@ Since v0.1.0, SwitchUNative has its own version numbers, and each release names 
 with SwitchUNative's own changes, below. Earlier releases were named after the Peanuts Native version alone (0.1.10, builds 1 to 13).
 Everything Peanuts Native changed is in its own release notes.
 
+## v1.0.0 pre-release 3
+
+The last preview before 1.0.0.
+
+### New game
+- **Another Crab's Treasure** (`0100A21017C42000`, update 2.0.001.6): a new profile. It reaches its title screen at **121 fps** on an Odin 3;
+  play past the title is still being checked.
+
+### Cubes, the new Home
+- **Cubes is the default theme**: the shader screen's glass cubes and rings of lights, turning slowly behind Home. A soft window in the hero art lets
+  them show through it. On pages over Home (Settings, the Store) they step back under a veil, so the words stay easy to read. Glow, Waves and the
+  other styles stay in Studio › Themes and Studio › Background. If you were on Glow, the old default, Home moves to Cubes once.
+- **Accent from the background**: with your own picture, GIF or video as the background, Studio › Background › *Accent from the background* takes
+  its two strongest colours for the buttons, rings and glows. Turn it off and your own accent comes back. Choosing an accent or a theme yourself turns it off.
+
+### Fast forward
+- **Settings › Controls › Shortcuts**: the quick menu button, a **fast forward button** of your own and *Hold to fast forward* in one place.
+- **Settings › Graphics › Speed › Fast forward speed**: how fast fast forward runs, 3x by default.
+
+### Settings
+- Settings show what players change: the resolution, the GPU driver, the frame rate and so on. The 18 rows only a few people need (FSR sharpness, the
+  CRT filter, pop-up placement, build and mod kits and others) moved to Developer › Fine-tuning. Search still finds all of them.
+- Help text for the Cheats & saves rows.
+
+### Fixes
+- **Building games with many shader files** (for example Metroid Prime 4: Beyond on a 24 GB phone) could stop with *MemoryError* near the end. A shader
+  that several files hold is now kept in memory once, and a build that still runs out of memory steps down and carries on, up to three times.
+- Home's game menu left a dark band at its bottom after sliding in; the glass now redraws when it moves.
+- The game page's Advanced tile is glass like the rest.
+- Changing a colour in Studio no longer leaves Home sharp behind the page; it stays blurred.
+
+### GitHub
+- A new banner at the top of the README: the mark among the glass cubes, in a light and a dark version.
+
 ## v1.0.0 pre-release 2
 
 ### Preparing shaders
