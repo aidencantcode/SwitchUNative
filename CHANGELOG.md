@@ -5,9 +5,18 @@ Since v0.1.0, SwitchUNative has its own version numbers, and each release names 
 with SwitchUNative's own changes, below. Earlier releases were named after the Peanuts Native version alone (0.1.10, builds 1 to 13).
 Everything Peanuts Native changed is in its own release notes.
 
-## v1.0.0 pre-release 3
+## v1.0.0 pre-release 4
 
-The last preview before 1.0.0.
+A fix release: Tears of the Kingdom runs at full speed again.
+
+### Fixes
+- **The Legend of Zelda: Tears of the Kingdom** dropped to **23-41 fps** in pre-release 1 to 3 (80 fps in Peanuts Native on the same Odin 3). A vertex
+  data fix made for Sniper Elite 4 was switched on for every game, and on many of Tears of the Kingdom's draws it read and copied vertex data on the
+  CPU. It is now off for every game but Sniper Elite 4: Tears of the Kingdom's draws cost what they cost before, and it holds 60 fps with Smooth
+  frame pacing on (turn it off to let it run between 60 and 120).
+- **Sniper Elite 4** keeps the fix as a game option, *Foliage fix*, on by default, so its terrain and foliage draw as before.
+
+## v1.0.0 pre-release 3
 
 ### New game
 - **Another Crab's Treasure** (`0100A21017C42000`, update 2.0.001.6): a new profile. It reaches its title screen at **121 fps** on an Odin 3;
