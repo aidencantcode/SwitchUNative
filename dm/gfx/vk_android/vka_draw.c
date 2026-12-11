@@ -2341,7 +2341,9 @@ static uint32_t g_vi_ser;   // raised at each vin_build: VI may have changed
 // SWITCHU(upstream-candidate): vertex streams Adreno cannot fetch as laid out. Sniper Elite 4's terrain and foliage streams have an 18-byte stride (an RGB16 position, then
 // RGBA16F at offset 6): Vulkan allows it, but on the Odin 3's Adreno 830 (Turnip) the foliage flickered with them bound as laid out, and stopped with this
 // repack (2026-12-08; the stretched slabs first blamed on it were the G-buffer's lost targets: hle_nvn.c DM_NVN_CMD_OVERFLOW_HOST). A stream whose stride or any attribute offset is not a multiple of 4 is repacked: each attribute it feeds at a 4-byte aligned offset in a copy made in
-// scratch memory at the draw (vin_bind), the descriptions built for that layout (vin_build). DM_VK_VB_REPACK=0 (Android, restart): bound as the game laid it out
+// scratch memory at the draw (vin_bind), the descriptions built for that layout (vin_build). Opt-in: DM_VK_VB_REPACK=1 (Android, restart; Sniper Elite 4's profile option).
+// It was on for every game from 2026-12-08 and cost The Legend of Zelda: Tears of the Kingdom half its frame rate on an Odin 3 (its stride-6 streams: the draw's indices
+// read and its vertices copied on the replay thread per draw, and no kept binding: 2.7 us a draw against 0.2, 80 fps to 23-41)
 static struct { uint32_t mask; uint32_t stride[16], src_stride[16]; uint8_t n[16]; uint16_t src[16][16], dst[16][16], len[16][16]; } RP;
 static uint64_t g_rp_draws, g_rp_bytes;
 static uint64_t g_rp_lo, g_rp_hi = UINT64_MAX;   // the vertices the next vin_bind's draw reads (draw_body; all of them when unknown)
@@ -2366,7 +2368,7 @@ static rp_mirror *rp_mirror_of(uint64_t addr, uint64_t size, uint32_t ss, uint32
     VLOG("repacked vertex mirror %d: stream at %#llx (%llu bytes, stride %u) as %llu bytes at stride %u", g_rpm_n, (unsigned long long)addr, (unsigned long long)size, ss, (unsigned long long)bytes, ds);
     return m;
 }
-static int vb_repack_on(void) { static int on = -1; if (on < 0) { const char *e = getenv("DM_VK_VB_REPACK"); on = !(e && *e == '0'); } return on; }
+static int vb_repack_on(void) { static int on = -1; if (on < 0) { const char *e = getenv("DM_VK_VB_REPACK"); on = e && atoi(e) > 0; } return on; }
 static uint32_t vin_fmt_bytes(int f) {   // the bytes an NVN vertex format reads (0: unknown)
     if (f >= 0x01 && f <= 0x30) { int n = (f - 1) / 12 + 1, col = (f - 1) % 12; return (uint32_t)n * (col < 4 ? 1u : col < 9 ? 2u : 4u); }
     if (f >= 0x51 && f <= 0x68) { int i = (f - 0x51) >> 1; return (uint32_t)(i / 3 + 1) * (uint32_t)((8 << (i % 3)) / 8); }
